@@ -1,0 +1,307 @@
+import 'dart:math' as math;
+
+import 'package:clock/clock.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:intl/intl.dart';
+
+import '../domain/market_data_provider.dart';
+import '../domain/models.dart';
+import 'database/app_database.dart';
+import 'secure_credentials.dart';
+import 'seed_instruments.dart';
+
+class SyncOutcome {
+  const SyncOutcome({
+    required this.updated,
+    required this.failures,
+    required this.completedAt,
+  });
+
+  final int updated;
+  final List<String> failures;
+  final DateTime completedAt;
+
+  bool get isSuccess => failures.isEmpty;
+}
+
+class MarketRepository {
+  MarketRepository({
+    required this.database,
+    required this.providers,
+    required this.credentials,
+    Connectivity? connectivity,
+    Clock? appClock,
+  }) : _connectivity = connectivity ?? Connectivity(),
+       _clock = appClock ?? clock;
+
+  final AppDatabase database;
+  final MarketDataRouter providers;
+  final SecureCredentials credentials;
+  final Connectivity _connectivity;
+  final Clock _clock;
+  final List<DateTime> _twelveDataCalls = [];
+
+  Stream<List<Instrument>> watchInstruments() => database.watchInstruments();
+  Stream<Map<String, Quote>> watchQuotes() => database.watchQuotes();
+
+  Future<void> initialize() => database.seedInstruments(buildSeedInstruments());
+
+  Future<void> setPersonal(Instrument instrument, bool value) async {
+    if (value) {
+      final instruments = await database.getActiveInstruments();
+      if (instruments.where((item) => item.isPersonal).length >= 5) {
+        throw const MarketDataException(
+          ProviderErrorKind.unavailable,
+          'La lista personal admite hasta cinco acciones.',
+        );
+      }
+    }
+    await database.setPersonal(instrument.id, value);
+  }
+
+  Future<void> saveCredential({
+    required MarketRegion region,
+    required String token,
+  }) async {
+    final normalized = token.trim();
+    if (normalized.isEmpty) {
+      if (region == MarketRegion.unitedStates) {
+        await credentials.saveTwelveData('');
+      } else {
+        await credentials.saveDataBursatil('');
+      }
+      return;
+    }
+    await providers.providerFor(region).validateCredential(normalized);
+    if (region == MarketRegion.unitedStates) {
+      await credentials.saveTwelveData(normalized);
+    } else {
+      await credentials.saveDataBursatil(normalized);
+    }
+  }
+
+  Future<List<SymbolMatch>> search(String query, MarketRegion region) async {
+    final token = await _tokenFor(region);
+    if (token == null) {
+      throw MarketDataException(
+        ProviderErrorKind.invalidCredentials,
+        region == MarketRegion.unitedStates
+            ? 'Configura primero el token de Twelve Data.'
+            : 'Configura primero el token de DataBursatil.',
+      );
+    }
+    await _ensureConnected();
+    if (region == MarketRegion.unitedStates) await _consumeTwelveData(1);
+    return providers.providerFor(region).searchSymbols(query, token);
+  }
+
+  Future<void> addInstrument(SymbolMatch match) async {
+    final active = await database.getActiveInstruments();
+    if (active.length >= 50) {
+      throw const MarketDataException(
+        ProviderErrorKind.unavailable,
+        'El universo admite hasta 50 acciones activas.',
+      );
+    }
+    final prefix = match.region == MarketRegion.unitedStates ? 'US' : 'MX';
+    await database.upsertInstrument(
+      Instrument(
+        id: '$prefix:${match.symbol}',
+        symbol: match.symbol,
+        providerSymbol: match.providerSymbol,
+        name: match.name,
+        exchange: match.exchange,
+        currency: match.currency,
+        region: match.region,
+        sortOrder: active.length,
+      ),
+    );
+  }
+
+  Future<SyncOutcome> refreshDaily({
+    void Function(int completed, int total)? onProgress,
+  }) async {
+    await _ensureConnected();
+    final instruments = await database.getActiveInstruments();
+    var updated = 0;
+    final failures = <String>[];
+    for (var index = 0; index < instruments.length; index++) {
+      final instrument = instruments[index];
+      try {
+        final token = await _tokenFor(instrument.region);
+        if (token == null) {
+          failures.add('${instrument.symbol}: falta configurar su proveedor');
+          continue;
+        }
+        final existing = await database.getBars(instrument.id);
+        final end = _clock.now().toUtc();
+        final start = existing.isEmpty
+            ? DateTime.utc(end.year - 2, end.month, end.day)
+            : existing.last.date.subtract(const Duration(days: 7));
+        if (instrument.region == MarketRegion.unitedStates) {
+          await _consumeTwelveData(1);
+        }
+        final bars = await providers
+            .providerFor(instrument.region)
+            .fetchDailyBars(
+              instrument: instrument,
+              start: start,
+              end: end,
+              token: token,
+            );
+        await database.upsertBars(bars);
+        if (instrument.region == MarketRegion.mexico) {
+          await _consumeDataBursatil(
+            math.max(1, (bars.length * 32 / 1024).ceil()),
+          );
+        }
+        updated++;
+      } on MarketDataException catch (error) {
+        failures.add('${instrument.symbol}: ${error.message}');
+      } catch (_) {
+        failures.add('${instrument.symbol}: respuesta inesperada');
+      } finally {
+        onProgress?.call(index + 1, instruments.length);
+      }
+    }
+    return SyncOutcome(
+      updated: updated,
+      failures: failures,
+      completedAt: _clock.now().toUtc(),
+    );
+  }
+
+  Future<SyncOutcome> refreshPriorityQuotes({
+    Iterable<String> candidateIds = const [],
+  }) async {
+    await _ensureConnected();
+    final candidateSet = candidateIds.toSet();
+    final all = await database.getActiveInstruments();
+    final priority = all
+        .where((item) => item.isPersonal || candidateSet.contains(item.id))
+        .toList(growable: false);
+    var updated = 0;
+    final failures = <String>[];
+    for (final region in MarketRegion.values) {
+      final regional = priority.where((item) => item.region == region).toList();
+      if (regional.isEmpty) continue;
+      final token = await _tokenFor(region);
+      if (token == null) {
+        failures.add(
+          region == MarketRegion.unitedStates
+              ? 'Falta configurar Twelve Data.'
+              : 'Falta configurar DataBursatil.',
+        );
+        continue;
+      }
+      final chunkSize = region == MarketRegion.unitedStates ? 7 : 50;
+      for (var offset = 0; offset < regional.length; offset += chunkSize) {
+        final chunk = regional.sublist(
+          offset,
+          math.min(offset + chunkSize, regional.length),
+        );
+        try {
+          if (region == MarketRegion.unitedStates) {
+            await _consumeTwelveData(chunk.length);
+          }
+          final quotes = await providers
+              .providerFor(region)
+              .fetchQuotes(instruments: chunk, token: token);
+          await database.upsertQuotes(quotes);
+          if (region == MarketRegion.mexico) await _consumeDataBursatil(2);
+          updated += quotes.length;
+        } on MarketDataException catch (error) {
+          failures.add(error.message);
+        }
+      }
+    }
+    return SyncOutcome(
+      updated: updated,
+      failures: failures,
+      completedAt: _clock.now().toUtc(),
+    );
+  }
+
+  Future<Map<String, List<DailyBar>>> loadAllBars() async {
+    final instruments = await database.getActiveInstruments();
+    return {
+      for (final instrument in instruments)
+        instrument.id: await database.getBars(instrument.id),
+    };
+  }
+
+  Future<Map<String, QuotaSnapshot>> quotas() => database.latestQuotas();
+
+  Future<String?> _tokenFor(MarketRegion region) => switch (region) {
+    MarketRegion.unitedStates => credentials.readTwelveData(),
+    MarketRegion.mexico => credentials.readDataBursatil(),
+  };
+
+  Future<void> _ensureConnected() async {
+    final connectivity = await _connectivity.checkConnectivity();
+    if (connectivity.every((result) => result == ConnectivityResult.none)) {
+      throw const MarketDataException(
+        ProviderErrorKind.network,
+        'No hay conexion. Se muestran los ultimos datos guardados.',
+      );
+    }
+  }
+
+  Future<void> _consumeTwelveData(int cost) async {
+    final now = _clock.now().toUtc();
+    _twelveDataCalls.removeWhere(
+      (value) => now.difference(value) >= const Duration(minutes: 1),
+    );
+    if (_twelveDataCalls.length + cost > 7) {
+      final wait =
+          const Duration(minutes: 1) - now.difference(_twelveDataCalls.first);
+      await Future<void>.delayed(wait);
+      _twelveDataCalls.clear();
+    }
+    final period = DateFormat('yyyy-MM-dd').format(now);
+    final quota = await database.readQuota(
+      provider: 'twelve_data',
+      periodKey: period,
+      limit: 600,
+    );
+    if (quota.consumed + cost > quota.limit) {
+      throw const MarketDataException(
+        ProviderErrorKind.quotaExhausted,
+        'Se alcanzo el limite diario seguro de Twelve Data.',
+      );
+    }
+    _twelveDataCalls.addAll(List.filled(cost, now));
+    await database.writeQuota(
+      QuotaSnapshot(
+        provider: quota.provider,
+        consumed: quota.consumed + cost,
+        limit: quota.limit,
+        periodKey: quota.periodKey,
+      ),
+    );
+  }
+
+  Future<void> _consumeDataBursatil(int cost) async {
+    final now = _clock.now().toUtc();
+    final period = DateFormat('yyyy-MM').format(now);
+    final quota = await database.readQuota(
+      provider: 'data_bursatil',
+      periodKey: period,
+      limit: 180000,
+    );
+    if (quota.consumed + cost > quota.limit) {
+      throw const MarketDataException(
+        ProviderErrorKind.quotaExhausted,
+        'Se alcanzo el limite mensual seguro de DataBursatil.',
+      );
+    }
+    await database.writeQuota(
+      QuotaSnapshot(
+        provider: quota.provider,
+        consumed: quota.consumed + cost,
+        limit: quota.limit,
+        periodKey: quota.periodKey,
+      ),
+    );
+  }
+}

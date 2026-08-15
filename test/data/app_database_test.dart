@@ -1,0 +1,54 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:monitoreoacciones/data/database/app_database.dart';
+import 'package:monitoreoacciones/data/seed_instruments.dart';
+import 'package:monitoreoacciones/domain/models.dart';
+
+void main() {
+  late AppDatabase database;
+
+  setUp(() {
+    database = AppDatabase.forTesting(NativeDatabase.memory());
+  });
+
+  tearDown(() => database.close());
+
+  test('siembra el universo una sola vez', () async {
+    await database.seedInstruments(buildSeedInstruments());
+    await database.seedInstruments(buildSeedInstruments());
+
+    final instruments = await database.getActiveInstruments();
+
+    expect(instruments, hasLength(50));
+    expect(
+      instruments.where((item) => item.region == MarketRegion.mexico),
+      hasLength(20),
+    );
+  });
+
+  test('reemplaza barras y cotizaciones de forma idempotente', () async {
+    await database.seedInstruments(buildSeedInstruments());
+    final date = DateTime.utc(2026, 8, 14);
+    await database.upsertBars([
+      DailyBar(instrumentId: 'US:AAPL', date: date, close: 200, turnover: 1000),
+      DailyBar(instrumentId: 'US:AAPL', date: date, close: 201, turnover: 1100),
+    ]);
+    await database.upsertQuotes([
+      Quote(
+        instrumentId: 'US:AAPL',
+        price: 201,
+        previousClose: 200,
+        changePercent: 0.5,
+        asOf: DateTime.utc(2026, 8, 14, 20),
+        source: 'test',
+      ),
+    ]);
+
+    final bars = await database.getBars('US:AAPL');
+    final quotes = await database.watchQuotes().first;
+
+    expect(bars, hasLength(1));
+    expect(bars.single.close, 201);
+    expect(quotes['US:AAPL']?.price, 201);
+  });
+}
