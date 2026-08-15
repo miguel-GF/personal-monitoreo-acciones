@@ -36,53 +36,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
       children: [
         const SectionHeader(
-          'Proveedores',
-          description:
-              'Los tokens se validan antes de guardarse de forma segura.',
-        ),
-        _TokenField(
-          label: 'Twelve Data · EE. UU.',
-          controller: _twelveController,
-          obscureText: !_showTokens,
-          saving: _savingTwelve,
-          error: _twelveError,
-          configured: state.twelveDataConfigured,
-          onSave: () => _save(MarketRegion.unitedStates),
-          onClear: () => _clear(MarketRegion.unitedStates),
-        ),
-        const SizedBox(height: 12),
-        _TokenField(
-          label: 'DataBursátil · México',
-          controller: _dataBursatilController,
-          obscureText: !_showTokens,
-          saving: _savingDataBursatil,
-          error: _dataBursatilError,
-          configured: state.dataBursatilConfigured,
-          onSave: () => _save(MarketRegion.mexico),
-          onClear: () => _clear(MarketRegion.mexico),
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Mostrar tokens mientras escribo'),
-          value: _showTokens,
-          onChanged: (value) => setState(() => _showTokens = value),
-        ),
-        const SectionHeader(
-          'Uso de datos',
-          description:
-              'La app se detiene antes de agotar las cuotas gratuitas.',
-        ),
-        _QuotaTile(
-          title: 'Twelve Data',
-          quota: state.quotas['twelve_data'],
-          fallbackLimit: 600,
-        ),
-        _QuotaTile(
-          title: 'DataBursátil',
-          quota: state.quotas['data_bursatil'],
-          fallbackLimit: 180000,
-        ),
-        const SectionHeader(
           'Automatización',
           description: 'Dos controles claros; puedes cambiarlos cuando quieras.',
         ),
@@ -128,6 +81,53 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           child: Text(
             'Android revisa aproximadamente cada hora con conexión. El ahorro de batería puede retrasar la revisión.',
           ),
+        ),
+        const SectionHeader(
+          'Proveedores',
+          description:
+              'Los tokens se validan antes de guardarse de forma segura.',
+        ),
+        _TokenField(
+          label: 'Twelve Data · EE. UU.',
+          controller: _twelveController,
+          obscureText: !_showTokens,
+          saving: _savingTwelve,
+          error: _twelveError,
+          configured: state.twelveDataConfigured,
+          onSave: () => _save(MarketRegion.unitedStates),
+          onClear: () => _clear(MarketRegion.unitedStates),
+        ),
+        const SizedBox(height: 12),
+        _TokenField(
+          label: 'DataBursátil · México',
+          controller: _dataBursatilController,
+          obscureText: !_showTokens,
+          saving: _savingDataBursatil,
+          error: _dataBursatilError,
+          configured: state.dataBursatilConfigured,
+          onSave: () => _save(MarketRegion.mexico),
+          onClear: () => _clear(MarketRegion.mexico),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Mostrar tokens mientras escribo'),
+          value: _showTokens,
+          onChanged: (value) => setState(() => _showTokens = value),
+        ),
+        const SectionHeader(
+          'Uso de datos',
+          description:
+              'La app se detiene antes de agotar las cuotas gratuitas.',
+        ),
+        _QuotaTile(
+          title: 'Twelve Data',
+          quota: state.quotas['twelve_data'],
+          fallbackLimit: 600,
+        ),
+        _QuotaTile(
+          title: 'DataBursátil',
+          quota: state.quotas['data_bursatil'],
+          fallbackLimit: 180000,
         ),
         const SizedBox(height: 24),
         Text(
