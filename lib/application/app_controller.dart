@@ -32,6 +32,24 @@ class AppController extends StateNotifier<AppState> {
   StreamSubscription<Map<String, Quote>>? _quotesSubscription;
 
   Future<void> initialize() async {
+    try {
+      await _initialize();
+    } on MarketDataException catch (error) {
+      state = state.copyWith(
+        initialized: true,
+        freshness: _freshnessForError(error),
+        message: error.message,
+      );
+    } catch (_) {
+      state = state.copyWith(
+        initialized: true,
+        freshness: DataFreshness.error,
+        message: 'No fue posible abrir los datos locales.',
+      );
+    }
+  }
+
+  Future<void> _initialize() async {
     await repository.initialize();
     final settings = await Future.wait<String?>([
       database.readSetting('notifications_enabled'),
