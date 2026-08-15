@@ -10,6 +10,7 @@ import '../data/providers/twelve_data_provider.dart';
 import '../data/secure_credentials.dart';
 import '../domain/market_data_provider.dart';
 import 'market_calendar.dart';
+import 'notification_service.dart';
 
 const hourlyMarketRefreshTask = 'hourly-market-refresh';
 

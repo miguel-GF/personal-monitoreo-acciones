@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'models.dart';
 import 'strategy.dart';
 
 class SwingBalancedStrategy implements Strategy {
