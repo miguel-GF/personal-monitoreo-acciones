@@ -45,6 +45,19 @@ class SwingBalancedStrategy implements Strategy {
         'No hay suficiente historial de liquidez.',
       );
     }
+    final medianTurnover = _median(
+      recentTurnovers.where((value) => value > 0).toList(growable: false),
+    );
+    final minimumTurnover =
+        context.instrument.region == MarketRegion.unitedStates
+        ? 5000000.0
+        : 2000000.0;
+    if (medianTurnover < minimumTurnover) {
+      return _ineligible(
+        context.instrument.id,
+        'La liquidez negociada es insuficiente para esta estrategia.',
+      );
+    }
 
     final ema20 = _emaSeries(closes, 20);
     final ema50 = _emaSeries(closes, 50);
@@ -235,6 +248,13 @@ class SwingBalancedStrategy implements Strategy {
 
   double _average(List<double> values) =>
       values.fold<double>(0, (sum, value) => sum + value) / values.length;
+
+  double _median(List<double> values) {
+    final sorted = [...values]..sort();
+    final middle = sorted.length ~/ 2;
+    if (sorted.length.isOdd) return sorted[middle];
+    return (sorted[middle - 1] + sorted[middle]) / 2;
+  }
 
   double _percentChange(double current, double previous) =>
       (current - previous) / previous * 100;

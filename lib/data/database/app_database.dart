@@ -181,26 +181,38 @@ class AppDatabase extends _$AppDatabase {
       );
 
   Future<void> seedInstruments(List<domain.Instrument> seed) async {
-    if ((await instruments.count().getSingle()) > 0) return;
-    await batch((batch) {
-      batch.insertAll(
-        instruments,
-        seed
-            .map(
-              (instrument) => InstrumentsCompanion.insert(
-                id: instrument.id,
-                symbol: instrument.symbol,
-                providerSymbol: instrument.providerSymbol,
-                name: instrument.name,
-                exchange: instrument.exchange,
-                currency: instrument.currency,
-                region: instrument.region.name,
-                isActive: Value(instrument.isActive),
-                isPersonal: Value(instrument.isPersonal),
-                sortOrder: Value(instrument.sortOrder),
-              ),
-            )
-            .toList(),
+    await transaction(() async {
+      final marker = await (select(settingsEntries)
+            ..where((row) => row.key.equals('initial_universe_version')))
+          .getSingleOrNull();
+      if (marker != null) return;
+      await batch((batch) {
+        batch.insertAll(
+          instruments,
+          seed
+              .map(
+                (instrument) => InstrumentsCompanion.insert(
+                  id: instrument.id,
+                  symbol: instrument.symbol,
+                  providerSymbol: instrument.providerSymbol,
+                  name: instrument.name,
+                  exchange: instrument.exchange,
+                  currency: instrument.currency,
+                  region: instrument.region.name,
+                  isActive: Value(instrument.isActive),
+                  isPersonal: Value(instrument.isPersonal),
+                  sortOrder: Value(instrument.sortOrder),
+                ),
+              )
+              .toList(),
+          mode: InsertMode.insertOrIgnore,
+        );
+      });
+      await into(settingsEntries).insertOnConflictUpdate(
+        SettingsEntriesCompanion.insert(
+          key: 'initial_universe_version',
+          value: '1',
+        ),
       );
     });
   }
@@ -208,6 +220,17 @@ class AppDatabase extends _$AppDatabase {
   Future<void> setPersonal(String instrumentId, bool value) async {
     await (update(instruments)..where((row) => row.id.equals(instrumentId)))
         .write(InstrumentsCompanion(isPersonal: Value(value)));
+  }
+
+  Future<void> setActive(String instrumentId, bool value) async {
+    await (update(
+      instruments,
+    )..where((row) => row.id.equals(instrumentId))).write(
+      InstrumentsCompanion(
+        isActive: Value(value),
+        isPersonal: value ? const Value.absent() : const Value(false),
+      ),
+    );
   }
 
   Future<void> upsertBars(List<domain.DailyBar> bars) async {
@@ -329,21 +352,26 @@ class AppDatabase extends _$AppDatabase {
         ),
       );
 
+  Future<String?> readSetting(String key) async {
+    final row = await (select(settingsEntries)
+          ..where((entry) => entry.key.equals(key)))
+        .getSingleOrNull();
+    return row?.value;
+  }
+
+  Future<void> writeSetting(String key, String value) =>
+      into(settingsEntries).insertOnConflictUpdate(
+        SettingsEntriesCompanion.insert(key: key, value: value),
+      );
+
   Future<Map<String, domain.QuotaSnapshot>> latestQuotas() async {
     final rows = await select(quotaUsages).get();
     final result = <String, domain.QuotaSnapshot>{};
+    final latestDates = <String, DateTime>{};
     for (final row in rows) {
-      final existing = result[row.provider];
-      if (existing == null ||
-          row.updatedAt.isAfter(
-            rows
-                .firstWhere(
-                  (candidate) =>
-                      candidate.provider == existing.provider &&
-                      candidate.periodKey == existing.periodKey,
-                )
-                .updatedAt,
-          )) {
+      final latest = latestDates[row.provider];
+      if (latest == null || row.updatedAt.isAfter(latest)) {
+        latestDates[row.provider] = row.updatedAt;
         result[row.provider] = domain.QuotaSnapshot(
           provider: row.provider,
           consumed: row.consumed,
@@ -355,13 +383,18 @@ class AppDatabase extends _$AppDatabase {
     return result;
   }
 
-  Future<void> saveStrategyCandidates({
+  Future<void> saveStrategyRunResults({
     required String runId,
     required String strategyId,
     required int strategyVersion,
     required DateTime startedAt,
+    required List<domain_strategy.StrategyEvaluation> evaluations,
     required List<domain_strategy.RankedCandidate> candidates,
   }) async {
+    final ranks = <String, int>{
+      for (final candidate in candidates)
+        candidate.instrument.id: candidate.rank,
+    };
     await transaction(() async {
       await into(strategyRuns).insert(
         StrategyRunsCompanion.insert(
@@ -376,25 +409,86 @@ class AppDatabase extends _$AppDatabase {
       await batch((batch) {
         batch.insertAll(
           strategyResults,
-          candidates
+          evaluations
               .map(
-                (candidate) => StrategyResultsCompanion.insert(
+                (evaluation) => StrategyResultsCompanion.insert(
                   runId: runId,
-                  instrumentId: candidate.instrument.id,
-                  rank: Value(candidate.rank),
-                  score: candidate.evaluation.score,
-                  eligible: candidate.evaluation.eligible,
-                  componentsJson: jsonEncode(candidate.evaluation.components),
+                  instrumentId: evaluation.instrumentId,
+                  rank: Value(ranks[evaluation.instrumentId]),
+                  score: evaluation.score,
+                  eligible: evaluation.eligible,
+                  componentsJson: jsonEncode(evaluation.components),
                   favorableReasonsJson: jsonEncode(
-                    candidate.evaluation.favorableReasons,
+                    evaluation.favorableReasons,
                   ),
-                  risksJson: jsonEncode(candidate.evaluation.risks),
+                  risksJson: jsonEncode(evaluation.risks),
                 ),
               )
               .toList(),
         );
       });
     });
+  }
+
+  Future<List<String>> latestCandidateIds() async {
+    final run =
+        await (select(strategyRuns)
+              ..where((row) => row.status.equals('completed'))
+              ..orderBy([(row) => OrderingTerm.desc(row.completedAt)])
+              ..limit(1))
+            .getSingleOrNull();
+    if (run == null) return const [];
+    final query = select(strategyResults)
+      ..where((row) => row.runId.equals(run.id) & row.rank.isNotNull())
+      ..orderBy([(row) => OrderingTerm.asc(row.rank)]);
+    return (await query.get())
+        .map((row) => row.instrumentId)
+        .toList(growable: false);
+  }
+
+  Future<List<domain_strategy.RankedCandidate>> loadLatestCandidates() async {
+    final run =
+        await (select(strategyRuns)
+              ..where((row) => row.status.equals('completed'))
+              ..orderBy([(row) => OrderingTerm.desc(row.completedAt)])
+              ..limit(1))
+            .getSingleOrNull();
+    if (run == null) return const [];
+
+    final resultQuery = select(strategyResults)
+      ..where((row) => row.runId.equals(run.id) & row.rank.isNotNull())
+      ..orderBy([(row) => OrderingTerm.asc(row.rank)]);
+    final resultRows = await resultQuery.get();
+    if (resultRows.isEmpty) return const [];
+
+    final instrumentRows = await (select(instruments)
+          ..where(
+            (row) => row.id.isIn(
+              resultRows.map((result) => result.instrumentId).toList(),
+            ),
+          ))
+        .get();
+    final instrumentsById = {
+      for (final row in instrumentRows) row.id: _instrumentFromRow(row),
+    };
+
+    return resultRows
+        .where((row) => instrumentsById.containsKey(row.instrumentId))
+        .map(
+          (row) => domain_strategy.RankedCandidate(
+            instrument: instrumentsById[row.instrumentId]!,
+            rank: row.rank!,
+            evaluation: domain_strategy.StrategyEvaluation(
+              instrumentId: row.instrumentId,
+              score: row.score,
+              eligible: row.eligible,
+              components: _doubleMap(row.componentsJson),
+              favorableReasons: _stringList(row.favorableReasonsJson),
+              risks: _stringList(row.risksJson),
+            ),
+          ),
+        )
+        .toList(growable: false);
   }
 
   Future<bool> insertAlertIfNew({
@@ -435,4 +529,14 @@ class AppDatabase extends _$AppDatabase {
     isPersonal: row.isPersonal,
     sortOrder: row.sortOrder,
   );
+
+  Map<String, double> _doubleMap(String source) {
+    final decoded = jsonDecode(source) as Map<String, dynamic>;
+    return decoded.map(
+      (key, value) => MapEntry(key, (value as num).toDouble()),
+    );
+  }
+
+  List<String> _stringList(String source) =>
+      (jsonDecode(source) as List<dynamic>).cast<String>();
 }

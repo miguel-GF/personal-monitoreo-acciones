@@ -37,6 +37,16 @@ class RankedCandidate {
   final int rank;
 }
 
+class StrategyRunOutput {
+  const StrategyRunOutput({
+    required this.evaluations,
+    required this.candidates,
+  });
+
+  final List<StrategyEvaluation> evaluations;
+  final List<RankedCandidate> candidates;
+}
+
 abstract interface class Strategy {
   String get id;
   int get version;

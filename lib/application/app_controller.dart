@@ -1,0 +1,243 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/database/app_database.dart';
+import '../data/market_repository.dart';
+import '../domain/models.dart';
+import '../domain/strategy_engine.dart';
+import '../infrastructure/notification_service.dart';
+import 'app_state.dart';
+import 'strategy_monitor.dart';
+
+class AppController extends StateNotifier<AppState> {
+  AppController({
+    required this.repository,
+    required this.database,
+    required this.notifications,
+    StrategyEngine? strategyEngine,
+  }) : _monitor = StrategyMonitor(
+         database: database,
+         repository: repository,
+         notifications: notifications,
+         engine: strategyEngine,
+       ),
+       super(const AppState());
+
+  final MarketRepository repository;
+  final AppDatabase database;
+  final NotificationService notifications;
+  final StrategyMonitor _monitor;
+  StreamSubscription<List<Instrument>>? _instrumentsSubscription;
+  StreamSubscription<Map<String, Quote>>? _quotesSubscription;
+
+  Future<void> initialize() async {
+    await repository.initialize();
+    final settings = await Future.wait<String?>([
+      database.readSetting('notifications_enabled'),
+      database.readSetting('automatic_refresh_enabled'),
+      repository.credentials.readTwelveData(),
+      repository.credentials.readDataBursatil(),
+      database.readSetting('last_background_run'),
+    ]);
+    final previousCandidates = await database.loadLatestCandidates();
+    state = state.copyWith(
+      candidates: previousCandidates,
+      notificationsEnabled: settings[0] != 'false',
+      automaticRefreshEnabled: settings[1] != 'false',
+      twelveDataConfigured: settings[2]?.isNotEmpty ?? false,
+      dataBursatilConfigured: settings[3]?.isNotEmpty ?? false,
+      lastBackgroundRun: DateTime.tryParse(settings[4] ?? ''),
+    );
+    _instrumentsSubscription = repository.watchInstruments().listen((items) {
+      state = state.copyWith(instruments: items);
+    });
+    _quotesSubscription = repository.watchQuotes().listen((quotes) {
+      final newest = quotes.values.isEmpty
+          ? state.lastUpdated
+          : quotes.values
+                .map((quote) => quote.asOf)
+                .reduce((left, right) => left.isAfter(right) ? left : right);
+      state = state.copyWith(
+        quotes: quotes,
+        lastUpdated: newest,
+        freshness: _freshnessFor(newest),
+      );
+    });
+    await _evaluate(notify: false);
+    final quotas = await repository.quotas();
+    state = state.copyWith(
+      initialized: true,
+      freshness: state.lastUpdated == null
+          ? DataFreshness.stale
+          : _freshnessFor(state.lastUpdated),
+      quotas: quotas,
+    );
+    if (state.automaticRefreshEnabled &&
+        (state.personal.isNotEmpty || state.candidates.isNotEmpty) &&
+        state.freshness != DataFreshness.fresh) {
+      unawaited(refreshQuick());
+    }
+  }
+
+  Future<void> refreshAll() async {
+    if (state.isSyncing) return;
+    state = state.copyWith(
+      isSyncing: true,
+      syncCompleted: 0,
+      syncTotal: state.instruments.length,
+      clearMessage: true,
+    );
+    try {
+      final outcome = await repository.refreshDaily(
+        onProgress: (completed, total) {
+          state = state.copyWith(syncCompleted: completed, syncTotal: total);
+        },
+      );
+      await _evaluate(notify: true);
+      await repository.refreshPriorityQuotes(
+        candidateIds: state.candidates.map((item) => item.instrument.id),
+      );
+      state = state.copyWith(
+        freshness: outcome.updated > 0 ? DataFreshness.fresh : state.freshness,
+        lastUpdated: outcome.completedAt,
+        message: outcome.failures.isEmpty
+            ? 'Datos y estrategia actualizados.'
+            : '${outcome.updated} acciones actualizadas; ${outcome.failures.length} pendientes.',
+        quotas: await repository.quotas(),
+      );
+    } on MarketDataException catch (error) {
+      state = state.copyWith(
+        freshness: _freshnessForError(error),
+        message: error.message,
+      );
+    } finally {
+      state = state.copyWith(isSyncing: false);
+    }
+  }
+
+  Future<void> refreshQuick() async {
+    if (state.isSyncing) return;
+    state = state.copyWith(isSyncing: true, clearMessage: true);
+    try {
+      final outcome = await repository.refreshPriorityQuotes(
+        candidateIds: state.candidates.map((item) => item.instrument.id),
+      );
+      state = state.copyWith(
+        freshness: outcome.updated > 0 ? DataFreshness.fresh : state.freshness,
+        lastUpdated: outcome.completedAt,
+        message: outcome.updated == 0
+            ? 'No hay acciones prioritarias por actualizar.'
+            : '${outcome.updated} cotizaciones actualizadas.',
+        quotas: await repository.quotas(),
+      );
+    } on MarketDataException catch (error) {
+      state = state.copyWith(
+        freshness: _freshnessForError(error),
+        message: error.message,
+      );
+    } finally {
+      state = state.copyWith(isSyncing: false);
+    }
+  }
+
+  Future<void> setPersonal(Instrument instrument, bool value) async {
+    try {
+      await repository.setPersonal(instrument, value);
+      state = state.copyWith(
+        message: value
+            ? '${instrument.symbol} se agrego a tu lista.'
+            : '${instrument.symbol} se quito de tu lista.',
+      );
+    } on MarketDataException catch (error) {
+      state = state.copyWith(message: error.message);
+    }
+  }
+
+  Future<void> removeInstrument(Instrument instrument) async {
+    await repository.removeInstrument(instrument);
+    state = state.copyWith(
+      message: '${instrument.symbol} se quito del universo.',
+    );
+  }
+
+  Future<List<SymbolMatch>> search(String query, MarketRegion region) =>
+      repository.search(query, region);
+
+  Future<void> addInstrument(SymbolMatch match) async {
+    try {
+      await repository.addInstrument(match);
+      state = state.copyWith(message: '${match.symbol} se agrego al universo.');
+    } on MarketDataException catch (error) {
+      state = state.copyWith(message: error.message);
+      rethrow;
+    }
+  }
+
+  Future<void> saveCredential(MarketRegion region, String token) async {
+    await repository.saveCredential(region: region, token: token);
+    final configured = token.trim().isNotEmpty;
+    state = state.copyWith(
+      twelveDataConfigured: region == MarketRegion.unitedStates
+          ? configured
+          : state.twelveDataConfigured,
+      dataBursatilConfigured: region == MarketRegion.mexico
+          ? configured
+          : state.dataBursatilConfigured,
+      message: configured
+          ? 'Token validado y guardado de forma segura.'
+          : 'Token eliminado.',
+    );
+  }
+
+  Future<void> setNotificationsEnabled(bool value) async {
+    await database.writeSetting('notifications_enabled', value.toString());
+    state = state.copyWith(
+      notificationsEnabled: value,
+      message: value ? 'Alertas activadas.' : 'Alertas silenciadas.',
+    );
+  }
+
+  Future<void> setAutomaticRefreshEnabled(bool value) async {
+    await database.writeSetting(
+      'automatic_refresh_enabled',
+      value.toString(),
+    );
+    state = state.copyWith(
+      automaticRefreshEnabled: value,
+      message: value
+          ? 'Actualizacion automatica activada.'
+          : 'Actualizacion automatica desactivada.',
+    );
+  }
+
+  Future<void> _evaluate({required bool notify}) async {
+    final result = await _monitor.evaluate(notify: notify);
+    state = state.copyWith(
+      candidates: result.candidates,
+      recentChanges: result.changes,
+    );
+  }
+
+  DataFreshness _freshnessFor(DateTime? updated) {
+    if (updated == null) return DataFreshness.stale;
+    return DateTime.now().toUtc().difference(updated.toUtc()) >
+            const Duration(hours: 2)
+        ? DataFreshness.stale
+        : DataFreshness.fresh;
+  }
+
+  DataFreshness _freshnessForError(MarketDataException error) =>
+      switch (error.kind) {
+        ProviderErrorKind.network => DataFreshness.offline,
+        ProviderErrorKind.quotaExhausted => DataFreshness.quotaExhausted,
+        _ => DataFreshness.error,
+      };
+
+  @override
+  void dispose() {
+    _instrumentsSubscription?.cancel();
+    _quotesSubscription?.cancel();
+    super.dispose();
+  }
+}

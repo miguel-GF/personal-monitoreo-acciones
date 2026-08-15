@@ -6,10 +6,11 @@ class StrategyEngine {
 
   final Strategy strategy;
 
-  List<RankedCandidate> rank(
+  StrategyRunOutput run(
     List<Instrument> instruments,
     Map<String, List<DailyBar>> barsByInstrument,
   ) {
+    final allEvaluations = <StrategyEvaluation>[];
     final evaluations =
         <({Instrument instrument, StrategyEvaluation evaluation})>[];
     for (final instrument in instruments) {
@@ -19,6 +20,7 @@ class StrategyEngine {
           bars: barsByInstrument[instrument.id] ?? const [],
         ),
       );
+      allEvaluations.add(evaluation);
       if (evaluation.eligible && evaluation.score >= 70) {
         evaluations.add((instrument: instrument, evaluation: evaluation));
       }
@@ -32,7 +34,7 @@ class StrategyEngine {
       if (momentum != 0) return momentum;
       return left.instrument.symbol.compareTo(right.instrument.symbol);
     });
-    return [
+    final candidates = [
       for (var index = 0; index < evaluations.length && index < 5; index++)
         RankedCandidate(
           instrument: evaluations[index].instrument,
@@ -40,5 +42,14 @@ class StrategyEngine {
           rank: index + 1,
         ),
     ];
+    return StrategyRunOutput(
+      evaluations: List.unmodifiable(allEvaluations),
+      candidates: List.unmodifiable(candidates),
+    );
   }
+
+  List<RankedCandidate> rank(
+    List<Instrument> instruments,
+    Map<String, List<DailyBar>> barsByInstrument,
+  ) => run(instruments, barsByInstrument).candidates;
 }
