@@ -129,7 +129,7 @@ class TwelveDataProvider implements MarketDataProvider {
             changePercent:
                 numberValue(item['percent_change']) ??
                 ((price - previous) / previous * 100),
-            asOf: _parseTimestamp(item['datetime']?.toString()),
+            asOf: _parseTimestamp(item),
             source: 'Twelve Data',
             high: numberValue(item['high']),
             low: numberValue(item['low']),
@@ -140,30 +140,64 @@ class TwelveDataProvider implements MarketDataProvider {
         .toList(growable: false);
   }
 
-  DateTime _parseTimestamp(String? value) {
+  DateTime _parseTimestamp(Map<String, dynamic> item) {
+    final unixSeconds = numberValue(item['timestamp']);
+    if (unixSeconds != null && unixSeconds > 0) {
+      return DateTime.fromMillisecondsSinceEpoch(
+        (unixSeconds * 1000).round(),
+        isUtc: true,
+      );
+    }
+    final value = item['datetime']?.toString();
     if (value == null) return DateTime.now().toUtc();
     return DateTime.tryParse(value)?.toUtc() ?? DateTime.now().toUtc();
   }
 
   Future<Object?> _request(String path, Map<String, Object?> query) async {
-    try {
-      final response = await _dio.get<Object?>(path, queryParameters: query);
-      final root = mapValue(response.data);
-      if (root['status'] == 'error' || root.containsKey('code')) {
-        throw _apiError(root);
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        final response = await _dio.get<Object?>(path, queryParameters: query);
+        final root = mapValue(response.data);
+        if (root['status'] == 'error' ||
+            (root.containsKey('code') && root.containsKey('message'))) {
+          throw _apiError(root);
+        }
+        return response.data;
+      } on MarketDataException {
+        rethrow;
+      } on DioException catch (error) {
+        final status = error.response?.statusCode;
+        if (_isRetryable(error, status) && attempt < 2) {
+          await Future<void>.delayed(
+            Duration(milliseconds: 300 * (attempt + 1)),
+          );
+          continue;
+        }
+        final body = mapValue(error.response?.data);
+        if (body.isNotEmpty) throw _apiError(body);
+        throw MarketDataException(
+          ProviderErrorKind.network,
+          'No se pudo conectar con Twelve Data.',
+          cause: error,
+        );
       }
-      return response.data;
-    } on MarketDataException {
-      rethrow;
-    } on DioException catch (error) {
-      final body = mapValue(error.response?.data);
-      if (body.isNotEmpty) throw _apiError(body);
-      throw MarketDataException(
-        ProviderErrorKind.network,
-        'No se pudo conectar con Twelve Data.',
-        cause: error,
-      );
     }
+    throw const MarketDataException(
+      ProviderErrorKind.unavailable,
+      'Twelve Data no esta disponible.',
+    );
+  }
+
+  bool _isRetryable(DioException error, int? status) {
+    if (status != null && status >= 500) return true;
+    return switch (error.type) {
+      DioExceptionType.connectionTimeout ||
+      DioExceptionType.sendTimeout ||
+      DioExceptionType.receiveTimeout ||
+      DioExceptionType.connectionError ||
+      DioExceptionType.unknown => true,
+      _ => false,
+    };
   }
 
   MarketDataException _apiError(Map<String, dynamic> body) {

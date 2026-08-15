@@ -59,6 +59,9 @@ class MarketRepository {
     await database.setPersonal(instrument.id, value);
   }
 
+  Future<void> removeInstrument(Instrument instrument) =>
+      database.setActive(instrument.id, false);
+
   Future<void> saveCredential({
     required MarketRegion region,
     required String token,
@@ -91,7 +94,11 @@ class MarketRepository {
       );
     }
     await _ensureConnected();
-    if (region == MarketRegion.unitedStates) await _consumeTwelveData(1);
+    if (region == MarketRegion.unitedStates) {
+      await _consumeTwelveData(1);
+    } else {
+      await _consumeDataBursatil(5);
+    }
     return providers.providerFor(region).searchSymbols(query, token);
   }
 
@@ -103,12 +110,13 @@ class MarketRepository {
         'El universo admite hasta 50 acciones activas.',
       );
     }
+    final normalizedSymbol = match.symbol.trim().toUpperCase();
     final prefix = match.region == MarketRegion.unitedStates ? 'US' : 'MX';
     await database.upsertInstrument(
       Instrument(
-        id: '$prefix:${match.symbol}',
-        symbol: match.symbol,
-        providerSymbol: match.providerSymbol,
+        id: '$prefix:$normalizedSymbol',
+        symbol: normalizedSymbol,
+        providerSymbol: match.providerSymbol.trim().toUpperCase(),
         name: match.name,
         exchange: match.exchange,
         currency: match.currency,
@@ -140,6 +148,14 @@ class MarketRepository {
             : existing.last.date.subtract(const Duration(days: 7));
         if (instrument.region == MarketRegion.unitedStates) {
           await _consumeTwelveData(1);
+        } else {
+          final calendarDays = math.max(1, end.difference(start).inDays);
+          final estimatedSessions = (calendarDays * 5 / 7).ceil();
+          final estimatedCredits = math.max(
+            1,
+            (estimatedSessions * 96 / 1024).ceil(),
+          );
+          await _consumeDataBursatil(estimatedCredits);
         }
         final bars = await providers
             .providerFor(instrument.region)
@@ -150,11 +166,6 @@ class MarketRepository {
               token: token,
             );
         await database.upsertBars(bars);
-        if (instrument.region == MarketRegion.mexico) {
-          await _consumeDataBursatil(
-            math.max(1, (bars.length * 32 / 1024).ceil()),
-          );
-        }
         updated++;
       } on MarketDataException catch (error) {
         failures.add('${instrument.symbol}: ${error.message}');
@@ -164,11 +175,23 @@ class MarketRepository {
         onProgress?.call(index + 1, instruments.length);
       }
     }
+    final completedAt = _clock.now().toUtc();
+    await database.writeSetting(
+      'last_daily_refresh',
+      completedAt.toIso8601String(),
+    );
     return SyncOutcome(
       updated: updated,
       failures: failures,
-      completedAt: _clock.now().toUtc(),
+      completedAt: completedAt,
     );
+  }
+
+  Future<bool> isDailyRefreshDue() async {
+    final value = await database.readSetting('last_daily_refresh');
+    final last = value == null ? null : DateTime.tryParse(value)?.toUtc();
+    return last == null ||
+        _clock.now().toUtc().difference(last) >= const Duration(hours: 18);
   }
 
   Future<SyncOutcome> refreshPriorityQuotes({
@@ -203,12 +226,13 @@ class MarketRepository {
         try {
           if (region == MarketRegion.unitedStates) {
             await _consumeTwelveData(chunk.length);
+          } else {
+            await _consumeDataBursatil(2);
           }
           final quotes = await providers
               .providerFor(region)
               .fetchQuotes(instruments: chunk, token: token);
           await database.upsertQuotes(quotes);
-          if (region == MarketRegion.mexico) await _consumeDataBursatil(2);
           updated += quotes.length;
         } on MarketDataException catch (error) {
           failures.add(error.message);

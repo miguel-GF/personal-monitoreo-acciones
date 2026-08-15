@@ -28,7 +28,14 @@ class DataBursatilProvider implements MarketDataProvider {
       'letra': query.trim().toUpperCase(),
       'mercado': 'local',
     });
-    final root = mapValue(payloadFrom(raw).data);
+    var root = mapValue(payloadFrom(raw).data);
+    for (final key in const ['cotizaciones', 'resultado', 'results']) {
+      final nested = mapValue(root[key]);
+      if (nested.isNotEmpty) {
+        root = nested;
+        break;
+      }
+    }
     final source = root.values.length == 1 && root.values.first is List
         ? listValue(root.values.first)
         : root.entries.map((entry) {
@@ -112,7 +119,10 @@ class DataBursatilProvider implements MarketDataProvider {
     return instruments
         .map((instrument) {
           var item = mapValue(root[instrument.providerSymbol]);
-          if (item.containsKey('BMV')) item = mapValue(item['BMV']);
+          if (item.containsKey('BMV') || item.containsKey('BIVA')) {
+            final bmv = mapValue(item['BMV']);
+            item = bmv.isNotEmpty ? bmv : mapValue(item['BIVA']);
+          }
           final price = numberValue(item['u'] ?? item['p']);
           final previous = numberValue(item['a']);
           if (price == null || previous == null) {
@@ -157,23 +167,50 @@ class DataBursatilProvider implements MarketDataProvider {
   }
 
   Future<Object?> _request(String path, Map<String, Object?> query) async {
-    try {
-      final response = await _dio.get<Object?>(path, queryParameters: query);
-      final root = mapValue(response.data);
-      final status = root['status']?.toString().toLowerCase();
-      if (status == 'error' || root.containsKey('error')) throw _apiError(root);
-      return response.data;
-    } on MarketDataException {
-      rethrow;
-    } on DioException catch (error) {
-      final body = mapValue(error.response?.data);
-      if (body.isNotEmpty) throw _apiError(body);
-      throw MarketDataException(
-        ProviderErrorKind.network,
-        'No se pudo conectar con DataBursatil.',
-        cause: error,
-      );
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        final response = await _dio.get<Object?>(path, queryParameters: query);
+        final root = mapValue(response.data);
+        final status = root['status']?.toString().toLowerCase();
+        if (status == 'error' || root.containsKey('error')) {
+          throw _apiError(root);
+        }
+        return response.data;
+      } on MarketDataException {
+        rethrow;
+      } on DioException catch (error) {
+        final status = error.response?.statusCode;
+        if (_isRetryable(error, status) && attempt < 2) {
+          await Future<void>.delayed(
+            Duration(milliseconds: 300 * (attempt + 1)),
+          );
+          continue;
+        }
+        final body = mapValue(error.response?.data);
+        if (body.isNotEmpty) throw _apiError(body);
+        throw MarketDataException(
+          ProviderErrorKind.network,
+          'No se pudo conectar con DataBursatil.',
+          cause: error,
+        );
+      }
     }
+    throw const MarketDataException(
+      ProviderErrorKind.unavailable,
+      'DataBursatil no esta disponible.',
+    );
+  }
+
+  bool _isRetryable(DioException error, int? status) {
+    if (status != null && status >= 500) return true;
+    return switch (error.type) {
+      DioExceptionType.connectionTimeout ||
+      DioExceptionType.sendTimeout ||
+      DioExceptionType.receiveTimeout ||
+      DioExceptionType.connectionError ||
+      DioExceptionType.unknown => true,
+      _ => false,
+    };
   }
 
   MarketDataException _apiError(Map<String, dynamic> body) {
