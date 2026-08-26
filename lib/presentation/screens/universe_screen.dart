@@ -5,6 +5,7 @@ import '../../application/providers.dart';
 import '../../domain/models.dart';
 import '../instrument_detail_screen.dart';
 import '../widgets/instrument_card.dart';
+import '../widgets/section_header.dart';
 
 class UniverseScreen extends ConsumerStatefulWidget {
   const UniverseScreen({super.key});
@@ -39,10 +40,24 @@ class _UniverseScreenState extends ConsumerState<UniverseScreen> {
                   instrument.name.toLowerCase().contains(normalized));
         })
         .toList(growable: false);
+    final active = state.instruments
+        .where((instrument) => instrument.isActive)
+        .toList(growable: false);
+    final regionCount = active
+        .where((instrument) => instrument.region == _region)
+        .length;
+    final marketLabel = _region == MarketRegion.unitedStates
+        ? 'EE. UU.'
+        : 'México';
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
       children: [
+        const SectionHeader(
+          'Explorar acciones',
+          description:
+              'Busca por ticker o empresa y elige si va al Universo o a Mi lista.',
+        ),
         SegmentedButton<MarketRegion>(
           segments: const [
             ButtonSegment(
@@ -65,6 +80,16 @@ class _UniverseScreenState extends ConsumerState<UniverseScreen> {
             });
           },
         ),
+        const SizedBox(height: 10),
+        Card(
+          color: Theme.of(context).colorScheme.secondaryContainer,
+          child: const Padding(
+            padding: EdgeInsets.all(14),
+            child: Text(
+              'Primero busca una acción y pulsa Universo o Mi lista. Mi lista admite 5 acciones aparte de las 50 del universo.',
+            ),
+          ),
+        ),
         const SizedBox(height: 14),
         TextField(
           controller: _searchController,
@@ -73,6 +98,9 @@ class _UniverseScreenState extends ConsumerState<UniverseScreen> {
           onSubmitted: (_) => _searchRemote(),
           decoration: InputDecoration(
             labelText: 'Buscar símbolo o empresa',
+            helperText: _region == MarketRegion.unitedStates
+                ? 'Ejemplos: MU · Micron, AVGO · Broadcom'
+                : 'Ejemplos: NUN · Nu Holdings, WALMEX* · Walmart de México',
             prefixIcon: const Icon(Icons.search),
             suffixIcon: IconButton(
               tooltip: 'Buscar con el proveedor',
@@ -106,35 +134,36 @@ class _UniverseScreenState extends ConsumerState<UniverseScreen> {
               child: ListTile(
                 title: Text(match.symbol),
                 subtitle: Text(
-                  match.name,
-                  maxLines: 1,
+                  '${match.name}\n${match.exchange} · ${match.currency}',
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                trailing: FilledButton.tonalIcon(
-                  onPressed: () => _add(match),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Agregar'),
+                trailing: Wrap(
+                  spacing: 4,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => _addToUniverse(match),
+                      child: const Text('Universo'),
+                    ),
+                    FilledButton.tonal(
+                      onPressed: () => _addToPersonal(match),
+                      child: const Text('Mi lista'),
+                    ),
+                  ],
                 ),
               ),
             ),
         ],
         const SizedBox(height: 22),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Tu universo',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-              ),
-            ),
-            Text(
-              '${state.instruments.where((item) => item.isActive).length}/50',
-            ),
-          ],
+        SectionHeader(
+          'Tu universo',
+          description:
+              'Acciones incluidas en el análisis. Puedes quitarlas o reemplazarlas.',
+          action: Text(
+            '$regionCount en $marketLabel\n${active.length}/50 total',
+            textAlign: TextAlign.end,
+          ),
         ),
-        const SizedBox(height: 10),
         if (visible.isEmpty)
           const Padding(
             padding: EdgeInsets.all(20),
@@ -202,9 +231,20 @@ class _UniverseScreenState extends ConsumerState<UniverseScreen> {
     }
   }
 
-  Future<void> _add(SymbolMatch match) async {
+  Future<void> _addToUniverse(SymbolMatch match) async {
     try {
       await ref.read(appControllerProvider.notifier).addInstrument(match);
+      if (mounted) setState(() => _remoteResults = const []);
+    } on MarketDataException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    }
+  }
+
+  Future<void> _addToPersonal(SymbolMatch match) async {
+    try {
+      await ref
+          .read(appControllerProvider.notifier)
+          .addPersonalInstrument(match);
       if (mounted) setState(() => _remoteResults = const []);
     } on MarketDataException catch (error) {
       if (mounted) setState(() => _error = error.message);

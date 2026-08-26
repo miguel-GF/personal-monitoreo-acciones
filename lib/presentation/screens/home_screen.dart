@@ -44,7 +44,9 @@ class HomeScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 6),
                     const Text(
-                      'Agrega tus dos tokens una sola vez. Después podrás actualizar desde aquí.',
+                      '1. Configura al menos un proveedor en Ajustes.\n'
+                      '2. En Universo, agrega acciones al Universo o a Mi lista.\n'
+                      '3. Regresa aquí y pulsa Actualizar análisis completo.',
                     ),
                     const SizedBox(height: 12),
                     FilledButton.icon(
@@ -104,6 +106,13 @@ class HomeScreen extends ConsumerWidget {
               InstrumentCard(
                 instrument: instrument,
                 quote: state.quotes[instrument.id],
+                trailing: IconButton(
+                  tooltip: 'Quitar de Mi lista',
+                  onPressed: () => ref
+                      .read(appControllerProvider.notifier)
+                      .removePersonal(instrument),
+                  icon: Icon(Icons.star, color: Colors.amber.shade700),
+                ),
                 onTap: () => _openDetail(context, instrument, state.candidates),
               ),
           SectionHeader(

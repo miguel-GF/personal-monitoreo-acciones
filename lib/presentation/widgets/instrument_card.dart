@@ -58,11 +58,18 @@ class InstrumentCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
+                      instrument.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
                       subtitle ??
                           '${instrument.exchange} · ${instrument.currency}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall,
+                      style: Theme.of(context).textTheme.labelSmall,
                     ),
                   ],
                 ),

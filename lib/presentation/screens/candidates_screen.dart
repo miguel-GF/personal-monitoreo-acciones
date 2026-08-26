@@ -46,7 +46,7 @@ class CandidatesScreen extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
       children: [
         Text(
-          'La puntuación resume tendencia, momentum, participación y riesgo.',
+          'La puntuación resume tendencia, momentum, participación y riesgo. Son señales para revisar, no órdenes de compra o venta.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 16),
