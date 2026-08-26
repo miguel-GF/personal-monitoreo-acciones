@@ -26,7 +26,7 @@ class DataBursatilProvider implements MarketDataProvider {
     final raw = await _request('/v2/emisoras', {
       'token': token,
       'letra': query.trim().toUpperCase(),
-      'mercado': 'local',
+      'mercado': 'local,global',
     });
     var root = mapValue(payloadFrom(raw).data);
     for (final key in const ['cotizaciones', 'resultado', 'results']) {
@@ -38,31 +38,74 @@ class DataBursatilProvider implements MarketDataProvider {
     }
     final source = root.values.length == 1 && root.values.first is List
         ? listValue(root.values.first)
-        : root.entries.map((entry) {
-            final value = mapValue(entry.value);
-            return <String, dynamic>{'symbol': entry.key, ...value};
-          }).toList();
-    return source
-        .map(mapValue)
-        .map((item) {
-          final symbol =
-              (item['emisora_serie'] ??
-                      item['ticker'] ??
-                      item['symbol'] ??
-                      item['clave'] ??
-                      '')
-                  .toString();
-          return SymbolMatch(
-            symbol: symbol,
-            providerSymbol: symbol,
-            name: (item['razon_social'] ?? item['nombre'] ?? symbol).toString(),
-            exchange: 'BMV',
-            currency: 'MXN',
-            region: MarketRegion.mexico,
-          );
-        })
-        .where((item) => item.symbol.isNotEmpty)
-        .toList(growable: false);
+        : const <dynamic>[];
+    if (source.isNotEmpty) {
+      return source
+          .map(mapValue)
+          .map(_matchFromRecord)
+          .where((item) => item.symbol.isNotEmpty)
+          .toList(growable: false);
+    }
+
+    final matches = <SymbolMatch>[];
+    for (final issuerEntry in root.entries) {
+      final issuer = issuerEntry.key.trim();
+      final issuerData = mapValue(issuerEntry.value);
+      if (issuer.isEmpty || issuerData.isEmpty) continue;
+      if (_isIssuerRecord(issuerData)) {
+        final match = _matchFromRecord(issuerData, fallbackSymbol: issuer);
+        if (match.symbol.isNotEmpty) matches.add(match);
+        continue;
+      }
+      for (final seriesEntry in issuerData.entries) {
+        final detail = mapValue(seriesEntry.value);
+        if (detail.isEmpty) continue;
+        final match = _matchFromRecord(
+          detail,
+          fallbackSymbol: _joinIssuerSeries(issuer, seriesEntry.key),
+        );
+        if (match.symbol.isNotEmpty) matches.add(match);
+      }
+    }
+    return matches;
+  }
+
+  SymbolMatch _matchFromRecord(
+    Map<String, dynamic> item, {
+    String fallbackSymbol = '',
+  }) {
+    final symbol =
+        (item['emisora_serie'] ??
+                item['ticker'] ??
+                item['symbol'] ??
+                item['clave'] ??
+                fallbackSymbol)
+            .toString()
+            .trim();
+    return SymbolMatch(
+      symbol: symbol,
+      providerSymbol: symbol,
+      name: (item['razon_social'] ?? item['nombre'] ?? symbol).toString(),
+      exchange: (item['bolsa'] ?? 'BMV').toString(),
+      currency: (item['divisa'] ?? 'MXN').toString(),
+      region: MarketRegion.mexico,
+    );
+  }
+
+  bool _isIssuerRecord(Map<String, dynamic> value) => value.keys.any(
+    (key) =>
+        key == 'razon_social' ||
+        key == 'nombre' ||
+        key == 'emisora_serie' ||
+        key == 'ticker' ||
+        key == 'symbol',
+  );
+
+  String _joinIssuerSeries(String issuer, String series) {
+    final normalizedSeries = series.trim();
+    if (normalizedSeries.isEmpty) return issuer;
+    if (normalizedSeries.startsWith(issuer)) return normalizedSeries;
+    return '$issuer$normalizedSeries';
   }
 
   @override
@@ -172,7 +215,7 @@ class DataBursatilProvider implements MarketDataProvider {
         final response = await _dio.get<Object?>(path, queryParameters: query);
         final root = mapValue(response.data);
         final status = root['status']?.toString().toLowerCase();
-        if (status == 'error' || root.containsKey('error')) {
+        if (status == 'error' || _hasError(root)) {
           throw _apiError(root);
         }
         return response.data;
@@ -214,15 +257,48 @@ class DataBursatilProvider implements MarketDataProvider {
   }
 
   MarketDataException _apiError(Map<String, dynamic> body) {
-    final message =
-        (body['message'] ?? body['error'] ?? 'DataBursatil no esta disponible.')
-            .toString();
+    final message = _errorMessage(body);
     final normalized = message.toLowerCase();
     final kind = normalized.contains('token')
         ? ProviderErrorKind.invalidCredentials
-        : normalized.contains('credito') || normalized.contains('límite')
+        : normalized.contains('credito') ||
+              normalized.contains('crédito') ||
+              normalized.contains('limite') ||
+              normalized.contains('límite')
         ? ProviderErrorKind.quotaExhausted
         : ProviderErrorKind.unavailable;
     return MarketDataException(kind, message);
+  }
+
+  bool _hasError(Map<String, dynamic> body) =>
+      body.keys.any((key) => key.toLowerCase() == 'error');
+
+  String _errorMessage(Map<String, dynamic> body) {
+    for (final entry in body.entries) {
+      final key = entry.key.toLowerCase();
+      if (key != 'message' && key != 'error' && key != 'mensaje') continue;
+      final message = _stringifyError(entry.value);
+      if (message.isNotEmpty) return message;
+    }
+    return 'DataBursatil no esta disponible.';
+  }
+
+  String _stringifyError(Object? value) {
+    if (value is String) return value;
+    if (value is List) {
+      return value
+          .map(_stringifyError)
+          .where((item) => item.isNotEmpty)
+          .join(' ');
+    }
+    if (value is Map) {
+      return value.entries
+          .map(
+            (entry) => '${entry.key}: ${_stringifyError(entry.value)}'.trim(),
+          )
+          .where((item) => item.isNotEmpty)
+          .join(' ');
+    }
+    return value?.toString() ?? '';
   }
 }
