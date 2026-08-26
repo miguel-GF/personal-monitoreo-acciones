@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../application/providers.dart';
@@ -37,7 +38,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       children: [
         const SectionHeader(
           'Automatización',
-          description: 'Dos controles claros; puedes cambiarlos cuando quieras.',
+          description:
+              'Dos controles claros; puedes cambiarlos cuando quieras.',
         ),
         Card(
           child: Column(
@@ -96,6 +98,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           configured: state.twelveDataConfigured,
           onSave: () => _save(MarketRegion.unitedStates),
           onClear: () => _clear(MarketRegion.unitedStates),
+          onPaste: () => _paste(MarketRegion.unitedStates),
         ),
         const SizedBox(height: 12),
         _TokenField(
@@ -107,6 +110,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           configured: state.dataBursatilConfigured,
           onSave: () => _save(MarketRegion.mexico),
           onClear: () => _clear(MarketRegion.mexico),
+          onPaste: () => _paste(MarketRegion.mexico),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -182,6 +186,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     await _save(region);
   }
 
+  Future<void> _paste(MarketRegion region) async {
+    final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!mounted) return;
+    final value = clipboard?.text?.trim() ?? '';
+    if (value.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No hay texto en el portapapeles.')),
+      );
+      return;
+    }
+    final isUs = region == MarketRegion.unitedStates;
+    final controller = isUs ? _twelveController : _dataBursatilController;
+    controller
+      ..text = value
+      ..selection = TextSelection.collapsed(offset: value.length);
+    setState(() {
+      if (isUs) {
+        _twelveError = null;
+      } else {
+        _dataBursatilError = null;
+      }
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Token pegado. Pulsa “Validar y guardar”.')),
+    );
+  }
+
   Future<void> _setNotifications(bool value) async {
     var enabled = value;
     if (value) {
@@ -209,6 +240,7 @@ class _TokenField extends StatelessWidget {
     required this.configured,
     required this.onSave,
     required this.onClear,
+    required this.onPaste,
   });
 
   final String label;
@@ -219,6 +251,7 @@ class _TokenField extends StatelessWidget {
   final bool configured;
   final VoidCallback onSave;
   final VoidCallback onClear;
+  final VoidCallback onPaste;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -246,6 +279,11 @@ class _TokenField extends StatelessWidget {
         child: Wrap(
           spacing: 8,
           children: [
+            TextButton.icon(
+              onPressed: saving ? null : onPaste,
+              icon: const Icon(Icons.content_paste),
+              label: const Text('Pegar token'),
+            ),
             if (configured)
               TextButton(
                 onPressed: saving ? null : onClear,
