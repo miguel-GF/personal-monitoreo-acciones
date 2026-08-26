@@ -51,4 +51,19 @@ void main() {
     expect(bars.single.close, 201);
     expect(quotes['US:AAPL']?.price, 201);
   });
+
+  test('conserva una accion personal al quitarla del universo', () async {
+    await database.seedInstruments(buildSeedInstruments());
+
+    await database.setPersonal('US:AAPL', true);
+    await database.setActive('US:AAPL', false);
+
+    final personal = await database.getPersonalInstruments();
+    final active = await database.getActiveInstruments();
+    final tracked = await database.getTrackedInstruments();
+
+    expect(personal.map((item) => item.id), contains('US:AAPL'));
+    expect(active.map((item) => item.id), isNot(contains('US:AAPL')));
+    expect(tracked.map((item) => item.id), contains('US:AAPL'));
+  });
 }

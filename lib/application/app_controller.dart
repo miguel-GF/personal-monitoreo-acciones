@@ -38,7 +38,8 @@ class AppController extends StateNotifier<AppState> {
       state = state.copyWith(
         initialized: true,
         freshness: DataFreshness.error,
-        message: 'La carga inicial tardó demasiado. Intenta abrir la app de nuevo.',
+        message:
+            'La carga inicial tardó demasiado. Intenta abrir la app de nuevo.',
       );
     } on MarketDataException catch (error) {
       state = state.copyWith(
@@ -109,7 +110,9 @@ class AppController extends StateNotifier<AppState> {
     state = state.copyWith(
       isSyncing: true,
       syncCompleted: 0,
-      syncTotal: state.instruments.length,
+      syncTotal: state.instruments
+          .where((item) => item.isActive || item.isPersonal)
+          .length,
       clearMessage: true,
     );
     try {
@@ -185,6 +188,13 @@ class AppController extends StateNotifier<AppState> {
     );
   }
 
+  Future<void> removePersonal(Instrument instrument) async {
+    await repository.removePersonal(instrument);
+    state = state.copyWith(
+      message: '${instrument.symbol} se quito de Mi lista.',
+    );
+  }
+
   Future<List<SymbolMatch>> search(String query, MarketRegion region) =>
       repository.search(query, region);
 
@@ -192,6 +202,16 @@ class AppController extends StateNotifier<AppState> {
     try {
       await repository.addInstrument(match);
       state = state.copyWith(message: '${match.symbol} se agrego al universo.');
+    } on MarketDataException catch (error) {
+      state = state.copyWith(message: error.message);
+      rethrow;
+    }
+  }
+
+  Future<void> addPersonalInstrument(SymbolMatch match) async {
+    try {
+      await repository.addPersonalInstrument(match);
+      state = state.copyWith(message: '${match.symbol} se agrego a Mi lista.');
     } on MarketDataException catch (error) {
       state = state.copyWith(message: error.message);
       rethrow;
@@ -223,10 +243,7 @@ class AppController extends StateNotifier<AppState> {
   }
 
   Future<void> setAutomaticRefreshEnabled(bool value) async {
-    await database.writeSetting(
-      'automatic_refresh_enabled',
-      value.toString(),
-    );
+    await database.writeSetting('automatic_refresh_enabled', value.toString());
     state = state.copyWith(
       automaticRefreshEnabled: value,
       message: value

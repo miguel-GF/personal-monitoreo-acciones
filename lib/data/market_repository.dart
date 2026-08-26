@@ -48,8 +48,8 @@ class MarketRepository {
 
   Future<void> setPersonal(Instrument instrument, bool value) async {
     if (value) {
-      final instruments = await database.getActiveInstruments();
-      if (instruments.where((item) => item.isPersonal).length >= 5) {
+      final personal = await database.getPersonalInstruments();
+      if (personal.where((item) => item.id != instrument.id).length >= 5) {
         throw const MarketDataException(
           ProviderErrorKind.unavailable,
           'La lista personal admite hasta cinco acciones.',
@@ -61,6 +61,10 @@ class MarketRepository {
 
   Future<void> removeInstrument(Instrument instrument) =>
       database.setActive(instrument.id, false);
+
+  Future<void> removePersonal(Instrument instrument) async {
+    await database.setPersonal(instrument.id, false);
+  }
 
   Future<void> saveCredential({
     required MarketRegion region,
@@ -104,25 +108,42 @@ class MarketRepository {
 
   Future<void> addInstrument(SymbolMatch match) async {
     final active = await database.getActiveInstruments();
+    final id = _instrumentId(match);
+    final existing = await database.getInstrument(id);
+    if (existing?.isActive == true) return;
     if (active.length >= 50) {
       throw const MarketDataException(
         ProviderErrorKind.unavailable,
         'El universo admite hasta 50 acciones activas.',
       );
     }
-    final normalizedSymbol = match.symbol.trim().toUpperCase();
-    final prefix = match.region == MarketRegion.unitedStates ? 'US' : 'MX';
+    if (existing != null) {
+      await database.setActive(existing.id, true);
+      return;
+    }
     await database.upsertInstrument(
-      Instrument(
-        id: '$prefix:$normalizedSymbol',
-        symbol: normalizedSymbol,
-        providerSymbol: match.providerSymbol.trim().toUpperCase(),
-        name: match.name,
-        exchange: match.exchange,
-        currency: match.currency,
-        region: match.region,
-        sortOrder: active.length,
-      ),
+      _instrumentFromMatch(match, isActive: true),
+    );
+  }
+
+  Future<void> addPersonalInstrument(SymbolMatch match) async {
+    final id = _instrumentId(match);
+    final existing = await database.getInstrument(id);
+    if (existing?.isPersonal == true) return;
+    final personal = await database.getPersonalInstruments();
+    if (personal.length >= 5) {
+      throw const MarketDataException(
+        ProviderErrorKind.unavailable,
+        'La lista personal admite hasta cinco acciones.',
+      );
+    }
+    if (existing != null) {
+      await database.setPersonal(existing.id, true);
+      return;
+    }
+    final tracked = await database.getTrackedInstruments();
+    await database.upsertInstrument(
+      _instrumentFromMatch(match, isActive: false, sortOrder: tracked.length),
     );
   }
 
@@ -130,7 +151,7 @@ class MarketRepository {
     void Function(int completed, int total)? onProgress,
   }) async {
     await _ensureConnected();
-    final instruments = await database.getActiveInstruments();
+    final instruments = await database.getTrackedInstruments();
     var updated = 0;
     final failures = <String>[];
     for (var index = 0; index < instruments.length; index++) {
@@ -199,7 +220,7 @@ class MarketRepository {
   }) async {
     await _ensureConnected();
     final candidateSet = candidateIds.toSet();
-    final all = await database.getActiveInstruments();
+    final all = await database.getTrackedInstruments();
     final priority = all
         .where((item) => item.isPersonal || candidateSet.contains(item.id))
         .toList(growable: false);
@@ -260,6 +281,32 @@ class MarketRepository {
     MarketRegion.unitedStates => credentials.readTwelveData(),
     MarketRegion.mexico => credentials.readDataBursatil(),
   };
+
+  String _instrumentId(SymbolMatch match) {
+    final normalizedSymbol = match.symbol.trim().toUpperCase();
+    final prefix = match.region == MarketRegion.unitedStates ? 'US' : 'MX';
+    return '$prefix:$normalizedSymbol';
+  }
+
+  Instrument _instrumentFromMatch(
+    SymbolMatch match, {
+    required bool isActive,
+    int sortOrder = 0,
+  }) {
+    final normalizedSymbol = match.symbol.trim().toUpperCase();
+    return Instrument(
+      id: _instrumentId(match),
+      symbol: normalizedSymbol,
+      providerSymbol: match.providerSymbol.trim().toUpperCase(),
+      name: match.name,
+      exchange: match.exchange,
+      currency: match.currency,
+      region: match.region,
+      isActive: isActive,
+      isPersonal: !isActive,
+      sortOrder: sortOrder,
+    );
+  }
 
   Future<void> _ensureConnected() async {
     final connectivity = await _connectivity.checkConnectivity();

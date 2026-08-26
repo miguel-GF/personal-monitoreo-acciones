@@ -33,8 +33,8 @@ Este corte entrega la primera versión que debe sentirse completa y agradable pa
 
 - Integrar Twelve Data detrás de `MarketDataProvider`.
 - Implementar búsqueda y validación de símbolos.
-- Crear un universo inicial de hasta 50 acciones.
-- Permitir hasta cinco acciones personales.
+- Crear un universo inicial de hasta 50 acciones para el sondeo estratégico.
+- Permitir hasta cinco acciones personales independientes del universo.
 - Descargar velas diarias e intradía necesarias.
 - Implementar caché, cuotas internas y reintentos limitados.
 - Mostrar precio, variación, hora y posible retraso del dato.
@@ -51,7 +51,7 @@ Este corte entrega la primera versión que debe sentirse completa y agradable pa
 - Calcular indicadores localmente para ahorrar llamadas.
 - Aplicar filtros de liquidez y suficiencia de datos.
 - Generar puntuación, razones positivas y riesgos.
-- Seleccionar hasta cinco candidatas.
+- Seleccionar hasta cinco candidatas del universo estratégico, sin ocupar el cupo de la lista personal.
 - Guardar cada ejecución para comparar cambios.
 - Incorporar pruebas con series históricas conocidas.
 

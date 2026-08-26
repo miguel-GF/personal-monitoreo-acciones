@@ -164,6 +164,27 @@ class AppDatabase extends _$AppDatabase {
     return (await query.get()).map(_instrumentFromRow).toList(growable: false);
   }
 
+  Future<List<domain.Instrument>> getTrackedInstruments() async {
+    final query = select(instruments)
+      ..where((row) => row.isActive.equals(true) | row.isPersonal.equals(true))
+      ..orderBy([(row) => OrderingTerm.asc(row.sortOrder)]);
+    return (await query.get()).map(_instrumentFromRow).toList(growable: false);
+  }
+
+  Future<List<domain.Instrument>> getPersonalInstruments() async {
+    final query = select(instruments)
+      ..where((row) => row.isPersonal.equals(true))
+      ..orderBy([(row) => OrderingTerm.asc(row.sortOrder)]);
+    return (await query.get()).map(_instrumentFromRow).toList(growable: false);
+  }
+
+  Future<domain.Instrument?> getInstrument(String id) async {
+    final row = await (select(
+      instruments,
+    )..where((item) => item.id.equals(id))).getSingleOrNull();
+    return row == null ? null : _instrumentFromRow(row);
+  }
+
   Future<void> upsertInstrument(domain.Instrument instrument) =>
       into(instruments).insertOnConflictUpdate(
         InstrumentsCompanion.insert(
@@ -182,9 +203,10 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> seedInstruments(List<domain.Instrument> seed) async {
     await transaction(() async {
-      final marker = await (select(settingsEntries)
-            ..where((row) => row.key.equals('initial_universe_version')))
-          .getSingleOrNull();
+      final marker =
+          await (select(settingsEntries)
+                ..where((row) => row.key.equals('initial_universe_version')))
+              .getSingleOrNull();
       if (marker != null) return;
       await batch((batch) {
         batch.insertAll(
@@ -223,14 +245,8 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<void> setActive(String instrumentId, bool value) async {
-    await (update(
-      instruments,
-    )..where((row) => row.id.equals(instrumentId))).write(
-      InstrumentsCompanion(
-        isActive: Value(value),
-        isPersonal: value ? const Value.absent() : const Value(false),
-      ),
-    );
+    await (update(instruments)..where((row) => row.id.equals(instrumentId)))
+        .write(InstrumentsCompanion(isActive: Value(value)));
   }
 
   Future<void> upsertBars(List<domain.DailyBar> bars) async {
@@ -353,9 +369,9 @@ class AppDatabase extends _$AppDatabase {
       );
 
   Future<String?> readSetting(String key) async {
-    final row = await (select(settingsEntries)
-          ..where((entry) => entry.key.equals(key)))
-        .getSingleOrNull();
+    final row = await (select(
+      settingsEntries,
+    )..where((entry) => entry.key.equals(key))).getSingleOrNull();
     return row?.value;
   }
 
@@ -418,9 +434,7 @@ class AppDatabase extends _$AppDatabase {
                   score: evaluation.score,
                   eligible: evaluation.eligible,
                   componentsJson: jsonEncode(evaluation.components),
-                  favorableReasonsJson: jsonEncode(
-                    evaluation.favorableReasons,
-                  ),
+                  favorableReasonsJson: jsonEncode(evaluation.favorableReasons),
                   risksJson: jsonEncode(evaluation.risks),
                 ),
               )
@@ -461,13 +475,13 @@ class AppDatabase extends _$AppDatabase {
     final resultRows = await resultQuery.get();
     if (resultRows.isEmpty) return const [];
 
-    final instrumentRows = await (select(instruments)
-          ..where(
-            (row) => row.id.isIn(
-              resultRows.map((result) => result.instrumentId).toList(),
-            ),
-          ))
-        .get();
+    final instrumentRows =
+        await (select(instruments)..where(
+              (row) => row.id.isIn(
+                resultRows.map((result) => result.instrumentId).toList(),
+              ),
+            ))
+            .get();
     final instrumentsById = {
       for (final row in instrumentRows) row.id: _instrumentFromRow(row),
     };

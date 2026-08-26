@@ -124,7 +124,7 @@ La configuración inicial propuesta es:
 | Lista personal | Hasta 5 acciones | Cada hora de mercado |
 | Candidatas automáticas | Hasta 5 acciones | Cada hora de mercado |
 
-El análisis diario ordenará el universo y seleccionará hasta cinco candidatas. La revisión horaria solo actualizará la lista personal, las candidatas y, posteriormente, las posiciones abiertas.
+La lista personal es independiente del universo estratégico: sus cinco acciones no ocupan el cupo de 50 y pueden vigilarse aunque no formen parte del sondeo automático. El análisis diario ordenará únicamente el universo y seleccionará hasta cinco candidatas. La revisión horaria actualizará la lista personal, las candidatas y, posteriormente, las posiciones abiertas.
 
 No se programarán consultas cuando el mercado esté cerrado, durante fines de semana ni si los datos siguen vigentes en caché. La zona horaria y el calendario de mercado no se inferirán únicamente a partir de la hora del teléfono.
 
