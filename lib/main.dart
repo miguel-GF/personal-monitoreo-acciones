@@ -8,10 +8,41 @@ import 'application/providers.dart';
 import 'infrastructure/background_tasks.dart';
 import 'presentation/app.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
   timezone_data.initializeTimeZones();
-  await notificationService.initialize();
-  unawaited(configureBackgroundWork().catchError((Object _) {}));
   runApp(const ProviderScope(child: MonitorApp()));
+  unawaited(_initializeNotifications());
+  unawaited(_initializeBackgroundWork());
+}
+
+Future<void> _initializeNotifications() async {
+  try {
+    await notificationService.initialize();
+  } catch (error, stackTrace) {
+    _reportStartupFailure('notificaciones', error, stackTrace);
+  }
+}
+
+Future<void> _initializeBackgroundWork() async {
+  try {
+    await configureBackgroundWork();
+  } catch (error, stackTrace) {
+    _reportStartupFailure('trabajo en segundo plano', error, stackTrace);
+  }
+}
+
+void _reportStartupFailure(
+  String service,
+  Object error,
+  StackTrace stackTrace,
+) {
+  FlutterError.reportError(
+    FlutterErrorDetails(
+      exception: error,
+      stack: stackTrace,
+      library: 'inicio de la aplicación',
+      context: ErrorDescription('al inicializar $service'),
+    ),
+  );
 }

@@ -12,8 +12,24 @@ class NotificationService {
   );
 
   final FlutterLocalNotificationsPlugin _plugin;
+  Future<void>? _initializing;
+  bool _initialized = false;
 
-  Future<void> initialize() async {
+  Future<void> initialize() {
+    if (_initialized) return Future<void>.value();
+    return _initializing ??= _initializeOnce();
+  }
+
+  Future<void> _initializeOnce() async {
+    try {
+      await _initializePlugin();
+      _initialized = true;
+    } finally {
+      _initializing = null;
+    }
+  }
+
+  Future<void> _initializePlugin() async {
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('notification_icon'),
@@ -27,6 +43,7 @@ class NotificationService {
   }
 
   Future<bool> requestPermission() async {
+    await initialize();
     final android = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -36,6 +53,7 @@ class NotificationService {
 
   Future<void> showStrategyChanges(List<String> messages) async {
     if (messages.isEmpty) return;
+    await initialize();
     final body = messages.length == 1
         ? messages.single
         : '${messages.length} cambios: ${messages.take(3).join(' · ')}';

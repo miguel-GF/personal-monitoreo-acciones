@@ -33,7 +33,13 @@ class AppController extends StateNotifier<AppState> {
 
   Future<void> initialize() async {
     try {
-      await _initialize();
+      await _initialize().timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      state = state.copyWith(
+        initialized: true,
+        freshness: DataFreshness.error,
+        message: 'La carga inicial tardó demasiado. Intenta abrir la app de nuevo.',
+      );
     } on MarketDataException catch (error) {
       state = state.copyWith(
         initialized: true,
