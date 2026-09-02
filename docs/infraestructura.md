@@ -19,7 +19,7 @@ La aplicación **no ejecutará compras o ventas** ni presentará sus resultados 
 ┌──────────────────────── Flutter (Android) ────────────────────────┐
 │                                                                  │
 │  Presentación                                                    │
-│  Inicio · Universo · Candidatas · Detalle · Configuración        │
+│  Inicio · Portafolio · Universo · Candidatas · Detalle          │
 │                         │                                        │
 │  Dominio                ▼                                        │
 │  Estrategias · puntuación · reglas · explicación de señales      │
@@ -48,6 +48,7 @@ Flutter mostrará solamente la información necesaria:
 - mejores candidatas del universo;
 - puntuación y razones de cada resultado;
 - alertas activas; y
+- portafolio, posiciones abiertas y movimientos registrados; y
 - configuración de frecuencia, universo y estrategia.
 
 La interfaz no contendrá reglas bursátiles ni llamadas directas a Twelve Data.
@@ -151,6 +152,7 @@ SQLite conservará como mínimo:
 
 - símbolos y metadatos del universo;
 - velas y últimas cotizaciones;
+- movimientos del portafolio, posiciones y niveles de alerta;
 - versión y configuración de estrategias;
 - resultados y explicaciones;
 - alertas y su historial;

@@ -38,12 +38,19 @@ void backgroundCallbackDispatcher() {
 
       final now = DateTime.now().toUtc();
       const calendar = MarketCalendar();
+      var pricesRefreshed = false;
       if (calendar.isAnyMarketOpen(now)) {
         final candidateIds = await database.latestCandidateIds();
-        await repository.refreshPriorityQuotes(candidateIds: candidateIds);
+        final positionIds = await repository.openPositionIds();
+        await repository.refreshPriorityQuotes(
+          candidateIds: candidateIds,
+          positionIds: positionIds,
+        );
+        pricesRefreshed = true;
       } else if (calendar.areMarketsClosedAfterSession(now) &&
           await repository.isDailyRefreshDue()) {
         final outcome = await repository.refreshDaily();
+        pricesRefreshed = true;
         if (outcome.updated > 0) {
           final notifications = NotificationService();
           await notifications.initialize();
@@ -52,6 +59,15 @@ void backgroundCallbackDispatcher() {
             repository: repository,
             notifications: notifications,
           ).evaluate(notify: true);
+        }
+      }
+      if (pricesRefreshed) {
+        final portfolioAlerts = await repository.evaluatePortfolioAlerts();
+        if (portfolioAlerts.messages.isNotEmpty &&
+            await database.readSetting('notifications_enabled') != 'false') {
+          final notifications = NotificationService();
+          await notifications.showPortfolioAlerts(portfolioAlerts.messages);
+          await database.markAlertsNotified(portfolioAlerts.keys);
         }
       }
       await database.writeSetting('last_background_run', now.toIso8601String());

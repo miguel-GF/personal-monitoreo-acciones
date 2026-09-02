@@ -38,6 +38,35 @@ void main() {
     expect(results.single.exchange, 'BMV');
   });
 
+  test('traduce el ticker de Nu Holdings al listado mexicano', () async {
+    final dio = Dio();
+    Map<String, dynamic>? query;
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          query = options.queryParameters;
+          handler.resolve(
+            Response<Object?>(
+              requestOptions: options,
+              statusCode: 200,
+              data: {
+                'NUN': {'razon_social': 'Nu Holdings Ltd.', 'bolsa': 'BMV'},
+              },
+            ),
+          );
+        },
+      ),
+    );
+
+    final results = await DataBursatilProvider(
+      dio: dio,
+    ).searchSymbols('NU', 'token');
+
+    expect(query?['letra'], 'NUN');
+    expect(results.single.symbol, 'NUN');
+    expect(results.single.exchange, 'BMV');
+  });
+
   test('expone el error de token que DataBursatil devuelve anidado', () async {
     final dio = Dio();
     dio.interceptors.add(

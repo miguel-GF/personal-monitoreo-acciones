@@ -7,6 +7,7 @@ import '../../application/providers.dart';
 import '../../domain/models.dart';
 import '../../domain/strategy.dart';
 import '../instrument_detail_screen.dart';
+import '../text_utils.dart';
 import '../widgets/instrument_card.dart';
 import '../widgets/section_header.dart';
 
@@ -45,7 +46,7 @@ class HomeScreen extends ConsumerWidget {
                     const SizedBox(height: 6),
                     const Text(
                       '1. Configura al menos un proveedor en Ajustes.\n'
-                      '2. En Universo, agrega acciones al Universo o a Mi lista.\n'
+                      '2. En Universo, agrega acciones al Universo de análisis o a Mis acciones.\n'
                       '3. Regresa aquí y pulsa Actualizar análisis completo.',
                     ),
                     const SizedBox(height: 12),
@@ -92,14 +93,14 @@ class HomeScreen extends ConsumerWidget {
             ),
           ],
           SectionHeader(
-            'Mi lista',
-            description: 'Tus acciones importantes, siempre a la vista.',
+            'Mis acciones',
+            description: 'Las acciones que tienes o quieres vigilar de cerca.',
             action: Text('${state.personal.length}/5'),
           ),
           if (state.personal.isEmpty)
             const _EmptyMessage(
               icon: Icons.star_outline,
-              message: 'Marca acciones con una estrella desde Universo.',
+              message: 'Agrega aquí las acciones que tienes o quieres vigilar.',
             )
           else
             for (final instrument in state.personal)
@@ -107,7 +108,7 @@ class HomeScreen extends ConsumerWidget {
                 instrument: instrument,
                 quote: state.quotes[instrument.id],
                 trailing: IconButton(
-                  tooltip: 'Quitar de Mi lista',
+                  tooltip: 'Quitar de Mis acciones',
                   onPressed: () => ref
                       .read(appControllerProvider.notifier)
                       .removePersonal(instrument),
@@ -117,7 +118,7 @@ class HomeScreen extends ConsumerWidget {
               ),
           SectionHeader(
             'Candidatas',
-            description: 'Hasta cinco oportunidades explicadas.',
+            description: 'Hasta cinco oportunidades del Universo de análisis.',
             action: Text('${state.candidates.length}/5'),
           ),
           if (state.candidates.isEmpty)
@@ -231,7 +232,7 @@ class _StatusCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    label,
+                    repairMojibake(label),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -265,7 +266,7 @@ class _EmptyMessage extends StatelessWidget {
         children: [
           Icon(icon),
           const SizedBox(width: 12),
-          Expanded(child: Text(message)),
+          Expanded(child: Text(repairMojibake(message))),
         ],
       ),
     ),

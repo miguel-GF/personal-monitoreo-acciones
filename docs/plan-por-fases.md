@@ -105,6 +105,19 @@ Este corte agrega el flujo de portafolio sin alterar el core estratégico.
 
 **Salida — fin del corte personal 2:** versión personal completa con monitoreo, alertas y control de compras.
 
+### Estado del corte personal 2
+
+Este corte queda cerrado para uso propio en Android y sin backend. Incluye:
+
+- registro local de compras y ventas, incluyendo fracciones, comisiones, MXN y USD;
+- cálculo determinista de posiciones abiertas, costo promedio, rendimiento realizado y no realizado;
+- historial editable, validación de ventas y respaldo/restauración en JSON;
+- revisión prioritaria de posiciones abiertas durante la actualización horaria;
+- alertas locales por precio objetivo, nivel de invalidación y cambios de estrategia;
+- separación visible entre Universo de análisis (hasta 50) y Mis acciones (hasta 5).
+
+La siguiente etapa no se mezcla con este corte: cualquier experimento de usuarios, cuentas, sincronización, backend, pagos o uso comercial debe salir desde una rama independiente y comenzar en la Fase 6.
+
 ## Preparación comercial
 
 Las fases siguientes se desarrollarán en una rama independiente después de validar que la versión personal sea realmente útil.

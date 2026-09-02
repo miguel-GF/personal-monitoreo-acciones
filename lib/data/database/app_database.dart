@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import '../../domain/models.dart' as domain;
+import '../../domain/portfolio.dart' as domain_portfolio;
 import '../../domain/strategy.dart' as domain_strategy;
 
 part 'app_database.g.dart';
@@ -128,6 +129,33 @@ class SettingsEntries extends Table {
   Set<Column<Object>> get primaryKey => {key};
 }
 
+@DataClassName('PortfolioTransactionRow')
+class PortfolioTransactions extends Table {
+  TextColumn get id => text()();
+  TextColumn get instrumentId => text().references(Instruments, #id)();
+  TextColumn get type => text()();
+  DateTimeColumn get executedAt => dateTime()();
+  RealColumn get quantity => real()();
+  RealColumn get unitPrice => real()();
+  TextColumn get currency => text()();
+  RealColumn get commission => real().withDefault(const Constant(0))();
+  TextColumn get note => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('PositionAlertSettingsRow')
+class PositionAlerts extends Table {
+  TextColumn get instrumentId => text().references(Instruments, #id)();
+  RealColumn get targetPrice => real().nullable()();
+  RealColumn get invalidationPrice => real().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {instrumentId};
+}
+
 @DriftDatabase(
   tables: [
     Instruments,
@@ -139,6 +167,8 @@ class SettingsEntries extends Table {
     QuotaUsages,
     SyncRuns,
     SettingsEntries,
+    PortfolioTransactions,
+    PositionAlerts,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -147,7 +177,18 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(portfolioTransactions);
+        await m.createTable(positionAlerts);
+      }
+    },
+  );
 
   Stream<List<domain.Instrument>> watchInstruments() {
     final query = select(instruments)
@@ -171,6 +212,12 @@ class AppDatabase extends _$AppDatabase {
     return (await query.get()).map(_instrumentFromRow).toList(growable: false);
   }
 
+  Future<List<domain.Instrument>> getAllInstruments() async {
+    final query = select(instruments)
+      ..orderBy([(row) => OrderingTerm.asc(row.sortOrder)]);
+    return (await query.get()).map(_instrumentFromRow).toList(growable: false);
+  }
+
   Future<List<domain.Instrument>> getPersonalInstruments() async {
     final query = select(instruments)
       ..where((row) => row.isPersonal.equals(true))
@@ -183,6 +230,129 @@ class AppDatabase extends _$AppDatabase {
       instruments,
     )..where((item) => item.id.equals(id))).getSingleOrNull();
     return row == null ? null : _instrumentFromRow(row);
+  }
+
+  Stream<List<domain_portfolio.PortfolioTransaction>>
+  watchPortfolioTransactions() {
+    final query = select(portfolioTransactions)
+      ..orderBy([(row) => OrderingTerm.desc(row.executedAt)]);
+    return query.watch().map(
+      (rows) => rows.map(_portfolioTransactionFromRow).toList(growable: false),
+    );
+  }
+
+  Future<List<domain_portfolio.PortfolioTransaction>> getPortfolioTransactions({
+    String? instrumentId,
+  }) async {
+    final query = select(portfolioTransactions);
+    if (instrumentId != null) {
+      query.where((row) => row.instrumentId.equals(instrumentId));
+    }
+    query.orderBy([(row) => OrderingTerm.asc(row.executedAt)]);
+    return (await query.get())
+        .map(_portfolioTransactionFromRow)
+        .toList(growable: false);
+  }
+
+  Future<void> upsertPortfolioTransaction(
+    domain_portfolio.PortfolioTransaction transaction,
+  ) => into(portfolioTransactions).insertOnConflictUpdate(
+    PortfolioTransactionsCompanion.insert(
+      id: transaction.id,
+      instrumentId: transaction.instrumentId,
+      type: transaction.type.storageValue,
+      executedAt: transaction.executedAt,
+      quantity: transaction.quantity,
+      unitPrice: transaction.unitPrice,
+      currency: transaction.currency,
+      commission: Value(transaction.commission),
+      note: Value(transaction.note),
+    ),
+  );
+
+  Future<void> deletePortfolioTransaction(String id) async {
+    await (delete(
+      portfolioTransactions,
+    )..where((row) => row.id.equals(id))).go();
+  }
+
+  Stream<Map<String, domain_portfolio.PositionAlertSettings>>
+  watchPositionAlertSettings() => positionAlerts.select().watch().map(
+    (rows) => {
+      for (final row in rows)
+        row.instrumentId: domain_portfolio.PositionAlertSettings(
+          instrumentId: row.instrumentId,
+          targetPrice: row.targetPrice,
+          invalidationPrice: row.invalidationPrice,
+          updatedAt: row.updatedAt,
+        ),
+    },
+  );
+
+  Future<void> upsertPositionAlertSettings(
+    domain_portfolio.PositionAlertSettings settings,
+  ) => into(positionAlerts).insertOnConflictUpdate(
+    PositionAlertsCompanion.insert(
+      instrumentId: settings.instrumentId,
+      targetPrice: Value(settings.targetPrice),
+      invalidationPrice: Value(settings.invalidationPrice),
+      updatedAt: settings.updatedAt,
+    ),
+  );
+
+  Future<void> deletePositionAlertSettings(String instrumentId) async {
+    await (delete(
+      positionAlerts,
+    )..where((row) => row.instrumentId.equals(instrumentId))).go();
+  }
+
+  Future<void> replacePortfolioData(
+    List<domain_portfolio.PortfolioTransaction> transactions,
+    List<domain_portfolio.PositionAlertSettings> alerts,
+  ) async {
+    await transaction(() async {
+      await delete(portfolioTransactions).go();
+      await delete(positionAlerts).go();
+      if (transactions.isNotEmpty) {
+        await batch((batch) {
+          batch.insertAll(
+            portfolioTransactions,
+            transactions
+                .map(
+                  (item) => PortfolioTransactionsCompanion.insert(
+                    id: item.id,
+                    instrumentId: item.instrumentId,
+                    type: item.type.storageValue,
+                    executedAt: item.executedAt,
+                    quantity: item.quantity,
+                    unitPrice: item.unitPrice,
+                    currency: item.currency,
+                    commission: Value(item.commission),
+                    note: Value(item.note),
+                  ),
+                )
+                .toList(),
+          );
+        });
+      }
+      if (alerts.isNotEmpty) {
+        await batch((batch) {
+          batch.insertAll(
+            positionAlerts,
+            alerts
+                .map(
+                  (item) => PositionAlertsCompanion.insert(
+                    instrumentId: item.instrumentId,
+                    targetPrice: Value(item.targetPrice),
+                    invalidationPrice: Value(item.invalidationPrice),
+                    updatedAt: item.updatedAt,
+                  ),
+                )
+                .toList(),
+          );
+        });
+      }
+    });
   }
 
   Future<void> upsertInstrument(domain.Instrument instrument) =>
@@ -511,6 +681,10 @@ class AppDatabase extends _$AppDatabase {
     required String type,
     required String message,
   }) async {
+    final existing = await (select(
+      alertEvents,
+    )..where((row) => row.dedupeKey.equals(dedupeKey))).getSingleOrNull();
+    if (existing != null) return false;
     final inserted = await into(alertEvents).insert(
       AlertEventsCompanion.insert(
         dedupeKey: dedupeKey,
@@ -530,6 +704,20 @@ class AppDatabase extends _$AppDatabase {
       const AlertEventsCompanion(notified: Value(true)),
     );
   }
+
+  domain_portfolio.PortfolioTransaction _portfolioTransactionFromRow(
+    PortfolioTransactionRow row,
+  ) => domain_portfolio.PortfolioTransaction(
+    id: row.id,
+    instrumentId: row.instrumentId,
+    type: domain_portfolio.portfolioTransactionTypeFromStorage(row.type),
+    executedAt: row.executedAt,
+    quantity: row.quantity,
+    unitPrice: row.unitPrice,
+    currency: row.currency,
+    commission: row.commission,
+    note: row.note,
+  );
 
   domain.Instrument _instrumentFromRow(InstrumentRow row) => domain.Instrument(
     id: row.id,

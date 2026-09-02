@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../domain/models.dart';
+import '../text_utils.dart';
 
 class InstrumentCard extends StatelessWidget {
   const InstrumentCard({
@@ -58,7 +59,7 @@ class InstrumentCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      instrument.name,
+                      repairMojibake(instrument.name),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall,

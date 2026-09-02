@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../application/providers.dart';
 import '../../domain/models.dart';
+import '../text_utils.dart';
 import '../instrument_detail_screen.dart';
 import '../widgets/instrument_card.dart';
 import '../widgets/section_header.dart';
@@ -54,9 +55,9 @@ class _UniverseScreenState extends ConsumerState<UniverseScreen> {
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
       children: [
         const SectionHeader(
-          'Explorar acciones',
+          'Agregar acciones',
           description:
-              'Busca por ticker o empresa y elige si va al Universo o a Mi lista.',
+              'Busca una acción y decide si quieres analizarla o darle seguimiento prioritario.',
         ),
         SegmentedButton<MarketRegion>(
           segments: const [
@@ -81,15 +82,8 @@ class _UniverseScreenState extends ConsumerState<UniverseScreen> {
           },
         ),
         const SizedBox(height: 10),
-        Card(
-          color: Theme.of(context).colorScheme.secondaryContainer,
-          child: const Padding(
-            padding: EdgeInsets.all(14),
-            child: Text(
-              'Primero busca una acción y pulsa Universo o Mi lista. Mi lista admite 5 acciones aparte de las 50 del universo.',
-            ),
-          ),
-        ),
+        const _TrackingGuide(),
+        const SizedBox(height: 10),
         const SizedBox(height: 14),
         TextField(
           controller: _searchController,
@@ -138,16 +132,16 @@ class _UniverseScreenState extends ConsumerState<UniverseScreen> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                trailing: Wrap(
-                  spacing: 4,
+                trailing: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     OutlinedButton(
                       onPressed: () => _addToUniverse(match),
-                      child: const Text('Universo'),
+                      child: const Text('Analizar'),
                     ),
                     FilledButton.tonal(
                       onPressed: () => _addToPersonal(match),
-                      child: const Text('Mi lista'),
+                      child: const Text('Mis acciones'),
                     ),
                   ],
                 ),
@@ -156,11 +150,13 @@ class _UniverseScreenState extends ConsumerState<UniverseScreen> {
         ],
         const SizedBox(height: 22),
         SectionHeader(
-          'Tu universo',
+          'Universo de análisis',
           description:
               'Acciones incluidas en el análisis. Puedes quitarlas o reemplazarlas.',
           action: Text(
-            '$regionCount en $marketLabel\n${active.length}/50 total',
+            repairMojibake(
+              '$regionCount en $marketLabel\n${active.length}/50 total',
+            ),
             textAlign: TextAlign.end,
           ),
         ),
@@ -178,8 +174,8 @@ class _UniverseScreenState extends ConsumerState<UniverseScreen> {
                 children: [
                   IconButton(
                     tooltip: instrument.isPersonal
-                        ? 'Quitar de Mi lista'
-                        : 'Agregar a Mi lista',
+                        ? 'Quitar de Mis acciones'
+                        : 'Agregar a Mis acciones',
                     onPressed: () => ref
                         .read(appControllerProvider.notifier)
                         .setPersonal(instrument, !instrument.isPersonal),
@@ -250,4 +246,72 @@ class _UniverseScreenState extends ConsumerState<UniverseScreen> {
       if (mounted) setState(() => _error = error.message);
     }
   }
+}
+
+class _TrackingGuide extends StatelessWidget {
+  const _TrackingGuide();
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        children: const [
+          _GuideRow(
+            icon: Icons.auto_graph_outlined,
+            title: 'Universo de análisis',
+            description: 'Hasta 50 acciones que la estrategia revisa.',
+            color: Colors.blue,
+          ),
+          Divider(height: 1),
+          _GuideRow(
+            icon: Icons.star_outline,
+            title: 'Mis acciones',
+            description: 'Hasta 5 acciones tuyas con seguimiento prioritario.',
+            color: Colors.amber,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _GuideRow extends StatelessWidget {
+  const _GuideRow({
+    required this.icon,
+    required this.title,
+    required this.description,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    child: Row(
+      children: [
+        CircleAvatar(
+          radius: 19,
+          backgroundColor: color.withValues(alpha: 0.14),
+          foregroundColor: color,
+          child: Icon(icon, size: 21),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 2),
+              Text(description),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }

@@ -4219,6 +4219,929 @@ class SettingsEntriesCompanion extends UpdateCompanion<SettingsEntry> {
   }
 }
 
+class $PortfolioTransactionsTable extends PortfolioTransactions
+    with TableInfo<$PortfolioTransactionsTable, PortfolioTransactionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PortfolioTransactionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _instrumentIdMeta = const VerificationMeta(
+    'instrumentId',
+  );
+  @override
+  late final GeneratedColumn<String> instrumentId = GeneratedColumn<String>(
+    'instrument_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES instruments (id)',
+    ),
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _executedAtMeta = const VerificationMeta(
+    'executedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> executedAt = GeneratedColumn<DateTime>(
+    'executed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<double> quantity = GeneratedColumn<double>(
+    'quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitPriceMeta = const VerificationMeta(
+    'unitPrice',
+  );
+  @override
+  late final GeneratedColumn<double> unitPrice = GeneratedColumn<double>(
+    'unit_price',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _commissionMeta = const VerificationMeta(
+    'commission',
+  );
+  @override
+  late final GeneratedColumn<double> commission = GeneratedColumn<double>(
+    'commission',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    instrumentId,
+    type,
+    executedAt,
+    quantity,
+    unitPrice,
+    currency,
+    commission,
+    note,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'portfolio_transactions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PortfolioTransactionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('instrument_id')) {
+      context.handle(
+        _instrumentIdMeta,
+        instrumentId.isAcceptableOrUnknown(
+          data['instrument_id']!,
+          _instrumentIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_instrumentIdMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('executed_at')) {
+      context.handle(
+        _executedAtMeta,
+        executedAt.isAcceptableOrUnknown(data['executed_at']!, _executedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_executedAtMeta);
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_quantityMeta);
+    }
+    if (data.containsKey('unit_price')) {
+      context.handle(
+        _unitPriceMeta,
+        unitPrice.isAcceptableOrUnknown(data['unit_price']!, _unitPriceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unitPriceMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('commission')) {
+      context.handle(
+        _commissionMeta,
+        commission.isAcceptableOrUnknown(data['commission']!, _commissionMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PortfolioTransactionRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PortfolioTransactionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      instrumentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}instrument_id'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      executedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}executed_at'],
+      )!,
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}quantity'],
+      )!,
+      unitPrice: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}unit_price'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      commission: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}commission'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+    );
+  }
+
+  @override
+  $PortfolioTransactionsTable createAlias(String alias) {
+    return $PortfolioTransactionsTable(attachedDatabase, alias);
+  }
+}
+
+class PortfolioTransactionRow extends DataClass
+    implements Insertable<PortfolioTransactionRow> {
+  final String id;
+  final String instrumentId;
+  final String type;
+  final DateTime executedAt;
+  final double quantity;
+  final double unitPrice;
+  final String currency;
+  final double commission;
+  final String? note;
+  const PortfolioTransactionRow({
+    required this.id,
+    required this.instrumentId,
+    required this.type,
+    required this.executedAt,
+    required this.quantity,
+    required this.unitPrice,
+    required this.currency,
+    required this.commission,
+    this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['instrument_id'] = Variable<String>(instrumentId);
+    map['type'] = Variable<String>(type);
+    map['executed_at'] = Variable<DateTime>(executedAt);
+    map['quantity'] = Variable<double>(quantity);
+    map['unit_price'] = Variable<double>(unitPrice);
+    map['currency'] = Variable<String>(currency);
+    map['commission'] = Variable<double>(commission);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    return map;
+  }
+
+  PortfolioTransactionsCompanion toCompanion(bool nullToAbsent) {
+    return PortfolioTransactionsCompanion(
+      id: Value(id),
+      instrumentId: Value(instrumentId),
+      type: Value(type),
+      executedAt: Value(executedAt),
+      quantity: Value(quantity),
+      unitPrice: Value(unitPrice),
+      currency: Value(currency),
+      commission: Value(commission),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+    );
+  }
+
+  factory PortfolioTransactionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PortfolioTransactionRow(
+      id: serializer.fromJson<String>(json['id']),
+      instrumentId: serializer.fromJson<String>(json['instrumentId']),
+      type: serializer.fromJson<String>(json['type']),
+      executedAt: serializer.fromJson<DateTime>(json['executedAt']),
+      quantity: serializer.fromJson<double>(json['quantity']),
+      unitPrice: serializer.fromJson<double>(json['unitPrice']),
+      currency: serializer.fromJson<String>(json['currency']),
+      commission: serializer.fromJson<double>(json['commission']),
+      note: serializer.fromJson<String?>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'instrumentId': serializer.toJson<String>(instrumentId),
+      'type': serializer.toJson<String>(type),
+      'executedAt': serializer.toJson<DateTime>(executedAt),
+      'quantity': serializer.toJson<double>(quantity),
+      'unitPrice': serializer.toJson<double>(unitPrice),
+      'currency': serializer.toJson<String>(currency),
+      'commission': serializer.toJson<double>(commission),
+      'note': serializer.toJson<String?>(note),
+    };
+  }
+
+  PortfolioTransactionRow copyWith({
+    String? id,
+    String? instrumentId,
+    String? type,
+    DateTime? executedAt,
+    double? quantity,
+    double? unitPrice,
+    String? currency,
+    double? commission,
+    Value<String?> note = const Value.absent(),
+  }) => PortfolioTransactionRow(
+    id: id ?? this.id,
+    instrumentId: instrumentId ?? this.instrumentId,
+    type: type ?? this.type,
+    executedAt: executedAt ?? this.executedAt,
+    quantity: quantity ?? this.quantity,
+    unitPrice: unitPrice ?? this.unitPrice,
+    currency: currency ?? this.currency,
+    commission: commission ?? this.commission,
+    note: note.present ? note.value : this.note,
+  );
+  PortfolioTransactionRow copyWithCompanion(
+    PortfolioTransactionsCompanion data,
+  ) {
+    return PortfolioTransactionRow(
+      id: data.id.present ? data.id.value : this.id,
+      instrumentId: data.instrumentId.present
+          ? data.instrumentId.value
+          : this.instrumentId,
+      type: data.type.present ? data.type.value : this.type,
+      executedAt: data.executedAt.present
+          ? data.executedAt.value
+          : this.executedAt,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      unitPrice: data.unitPrice.present ? data.unitPrice.value : this.unitPrice,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      commission: data.commission.present
+          ? data.commission.value
+          : this.commission,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PortfolioTransactionRow(')
+          ..write('id: $id, ')
+          ..write('instrumentId: $instrumentId, ')
+          ..write('type: $type, ')
+          ..write('executedAt: $executedAt, ')
+          ..write('quantity: $quantity, ')
+          ..write('unitPrice: $unitPrice, ')
+          ..write('currency: $currency, ')
+          ..write('commission: $commission, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    instrumentId,
+    type,
+    executedAt,
+    quantity,
+    unitPrice,
+    currency,
+    commission,
+    note,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PortfolioTransactionRow &&
+          other.id == this.id &&
+          other.instrumentId == this.instrumentId &&
+          other.type == this.type &&
+          other.executedAt == this.executedAt &&
+          other.quantity == this.quantity &&
+          other.unitPrice == this.unitPrice &&
+          other.currency == this.currency &&
+          other.commission == this.commission &&
+          other.note == this.note);
+}
+
+class PortfolioTransactionsCompanion
+    extends UpdateCompanion<PortfolioTransactionRow> {
+  final Value<String> id;
+  final Value<String> instrumentId;
+  final Value<String> type;
+  final Value<DateTime> executedAt;
+  final Value<double> quantity;
+  final Value<double> unitPrice;
+  final Value<String> currency;
+  final Value<double> commission;
+  final Value<String?> note;
+  final Value<int> rowid;
+  const PortfolioTransactionsCompanion({
+    this.id = const Value.absent(),
+    this.instrumentId = const Value.absent(),
+    this.type = const Value.absent(),
+    this.executedAt = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.unitPrice = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.commission = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PortfolioTransactionsCompanion.insert({
+    required String id,
+    required String instrumentId,
+    required String type,
+    required DateTime executedAt,
+    required double quantity,
+    required double unitPrice,
+    required String currency,
+    this.commission = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       instrumentId = Value(instrumentId),
+       type = Value(type),
+       executedAt = Value(executedAt),
+       quantity = Value(quantity),
+       unitPrice = Value(unitPrice),
+       currency = Value(currency);
+  static Insertable<PortfolioTransactionRow> custom({
+    Expression<String>? id,
+    Expression<String>? instrumentId,
+    Expression<String>? type,
+    Expression<DateTime>? executedAt,
+    Expression<double>? quantity,
+    Expression<double>? unitPrice,
+    Expression<String>? currency,
+    Expression<double>? commission,
+    Expression<String>? note,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (instrumentId != null) 'instrument_id': instrumentId,
+      if (type != null) 'type': type,
+      if (executedAt != null) 'executed_at': executedAt,
+      if (quantity != null) 'quantity': quantity,
+      if (unitPrice != null) 'unit_price': unitPrice,
+      if (currency != null) 'currency': currency,
+      if (commission != null) 'commission': commission,
+      if (note != null) 'note': note,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PortfolioTransactionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? instrumentId,
+    Value<String>? type,
+    Value<DateTime>? executedAt,
+    Value<double>? quantity,
+    Value<double>? unitPrice,
+    Value<String>? currency,
+    Value<double>? commission,
+    Value<String?>? note,
+    Value<int>? rowid,
+  }) {
+    return PortfolioTransactionsCompanion(
+      id: id ?? this.id,
+      instrumentId: instrumentId ?? this.instrumentId,
+      type: type ?? this.type,
+      executedAt: executedAt ?? this.executedAt,
+      quantity: quantity ?? this.quantity,
+      unitPrice: unitPrice ?? this.unitPrice,
+      currency: currency ?? this.currency,
+      commission: commission ?? this.commission,
+      note: note ?? this.note,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (instrumentId.present) {
+      map['instrument_id'] = Variable<String>(instrumentId.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (executedAt.present) {
+      map['executed_at'] = Variable<DateTime>(executedAt.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<double>(quantity.value);
+    }
+    if (unitPrice.present) {
+      map['unit_price'] = Variable<double>(unitPrice.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (commission.present) {
+      map['commission'] = Variable<double>(commission.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PortfolioTransactionsCompanion(')
+          ..write('id: $id, ')
+          ..write('instrumentId: $instrumentId, ')
+          ..write('type: $type, ')
+          ..write('executedAt: $executedAt, ')
+          ..write('quantity: $quantity, ')
+          ..write('unitPrice: $unitPrice, ')
+          ..write('currency: $currency, ')
+          ..write('commission: $commission, ')
+          ..write('note: $note, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PositionAlertsTable extends PositionAlerts
+    with TableInfo<$PositionAlertsTable, PositionAlertSettingsRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PositionAlertsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _instrumentIdMeta = const VerificationMeta(
+    'instrumentId',
+  );
+  @override
+  late final GeneratedColumn<String> instrumentId = GeneratedColumn<String>(
+    'instrument_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES instruments (id)',
+    ),
+  );
+  static const VerificationMeta _targetPriceMeta = const VerificationMeta(
+    'targetPrice',
+  );
+  @override
+  late final GeneratedColumn<double> targetPrice = GeneratedColumn<double>(
+    'target_price',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _invalidationPriceMeta = const VerificationMeta(
+    'invalidationPrice',
+  );
+  @override
+  late final GeneratedColumn<double> invalidationPrice =
+      GeneratedColumn<double>(
+        'invalidation_price',
+        aliasedName,
+        true,
+        type: DriftSqlType.double,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    instrumentId,
+    targetPrice,
+    invalidationPrice,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'position_alerts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PositionAlertSettingsRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('instrument_id')) {
+      context.handle(
+        _instrumentIdMeta,
+        instrumentId.isAcceptableOrUnknown(
+          data['instrument_id']!,
+          _instrumentIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_instrumentIdMeta);
+    }
+    if (data.containsKey('target_price')) {
+      context.handle(
+        _targetPriceMeta,
+        targetPrice.isAcceptableOrUnknown(
+          data['target_price']!,
+          _targetPriceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('invalidation_price')) {
+      context.handle(
+        _invalidationPriceMeta,
+        invalidationPrice.isAcceptableOrUnknown(
+          data['invalidation_price']!,
+          _invalidationPriceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {instrumentId};
+  @override
+  PositionAlertSettingsRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PositionAlertSettingsRow(
+      instrumentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}instrument_id'],
+      )!,
+      targetPrice: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}target_price'],
+      ),
+      invalidationPrice: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}invalidation_price'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PositionAlertsTable createAlias(String alias) {
+    return $PositionAlertsTable(attachedDatabase, alias);
+  }
+}
+
+class PositionAlertSettingsRow extends DataClass
+    implements Insertable<PositionAlertSettingsRow> {
+  final String instrumentId;
+  final double? targetPrice;
+  final double? invalidationPrice;
+  final DateTime updatedAt;
+  const PositionAlertSettingsRow({
+    required this.instrumentId,
+    this.targetPrice,
+    this.invalidationPrice,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['instrument_id'] = Variable<String>(instrumentId);
+    if (!nullToAbsent || targetPrice != null) {
+      map['target_price'] = Variable<double>(targetPrice);
+    }
+    if (!nullToAbsent || invalidationPrice != null) {
+      map['invalidation_price'] = Variable<double>(invalidationPrice);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  PositionAlertsCompanion toCompanion(bool nullToAbsent) {
+    return PositionAlertsCompanion(
+      instrumentId: Value(instrumentId),
+      targetPrice: targetPrice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetPrice),
+      invalidationPrice: invalidationPrice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(invalidationPrice),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory PositionAlertSettingsRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PositionAlertSettingsRow(
+      instrumentId: serializer.fromJson<String>(json['instrumentId']),
+      targetPrice: serializer.fromJson<double?>(json['targetPrice']),
+      invalidationPrice: serializer.fromJson<double?>(
+        json['invalidationPrice'],
+      ),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'instrumentId': serializer.toJson<String>(instrumentId),
+      'targetPrice': serializer.toJson<double?>(targetPrice),
+      'invalidationPrice': serializer.toJson<double?>(invalidationPrice),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  PositionAlertSettingsRow copyWith({
+    String? instrumentId,
+    Value<double?> targetPrice = const Value.absent(),
+    Value<double?> invalidationPrice = const Value.absent(),
+    DateTime? updatedAt,
+  }) => PositionAlertSettingsRow(
+    instrumentId: instrumentId ?? this.instrumentId,
+    targetPrice: targetPrice.present ? targetPrice.value : this.targetPrice,
+    invalidationPrice: invalidationPrice.present
+        ? invalidationPrice.value
+        : this.invalidationPrice,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  PositionAlertSettingsRow copyWithCompanion(PositionAlertsCompanion data) {
+    return PositionAlertSettingsRow(
+      instrumentId: data.instrumentId.present
+          ? data.instrumentId.value
+          : this.instrumentId,
+      targetPrice: data.targetPrice.present
+          ? data.targetPrice.value
+          : this.targetPrice,
+      invalidationPrice: data.invalidationPrice.present
+          ? data.invalidationPrice.value
+          : this.invalidationPrice,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PositionAlertSettingsRow(')
+          ..write('instrumentId: $instrumentId, ')
+          ..write('targetPrice: $targetPrice, ')
+          ..write('invalidationPrice: $invalidationPrice, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(instrumentId, targetPrice, invalidationPrice, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PositionAlertSettingsRow &&
+          other.instrumentId == this.instrumentId &&
+          other.targetPrice == this.targetPrice &&
+          other.invalidationPrice == this.invalidationPrice &&
+          other.updatedAt == this.updatedAt);
+}
+
+class PositionAlertsCompanion
+    extends UpdateCompanion<PositionAlertSettingsRow> {
+  final Value<String> instrumentId;
+  final Value<double?> targetPrice;
+  final Value<double?> invalidationPrice;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const PositionAlertsCompanion({
+    this.instrumentId = const Value.absent(),
+    this.targetPrice = const Value.absent(),
+    this.invalidationPrice = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PositionAlertsCompanion.insert({
+    required String instrumentId,
+    this.targetPrice = const Value.absent(),
+    this.invalidationPrice = const Value.absent(),
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : instrumentId = Value(instrumentId),
+       updatedAt = Value(updatedAt);
+  static Insertable<PositionAlertSettingsRow> custom({
+    Expression<String>? instrumentId,
+    Expression<double>? targetPrice,
+    Expression<double>? invalidationPrice,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (instrumentId != null) 'instrument_id': instrumentId,
+      if (targetPrice != null) 'target_price': targetPrice,
+      if (invalidationPrice != null) 'invalidation_price': invalidationPrice,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PositionAlertsCompanion copyWith({
+    Value<String>? instrumentId,
+    Value<double?>? targetPrice,
+    Value<double?>? invalidationPrice,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return PositionAlertsCompanion(
+      instrumentId: instrumentId ?? this.instrumentId,
+      targetPrice: targetPrice ?? this.targetPrice,
+      invalidationPrice: invalidationPrice ?? this.invalidationPrice,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (instrumentId.present) {
+      map['instrument_id'] = Variable<String>(instrumentId.value);
+    }
+    if (targetPrice.present) {
+      map['target_price'] = Variable<double>(targetPrice.value);
+    }
+    if (invalidationPrice.present) {
+      map['invalidation_price'] = Variable<double>(invalidationPrice.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PositionAlertsCompanion(')
+          ..write('instrumentId: $instrumentId, ')
+          ..write('targetPrice: $targetPrice, ')
+          ..write('invalidationPrice: $invalidationPrice, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4235,6 +5158,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SettingsEntriesTable settingsEntries = $SettingsEntriesTable(
     this,
   );
+  late final $PortfolioTransactionsTable portfolioTransactions =
+      $PortfolioTransactionsTable(this);
+  late final $PositionAlertsTable positionAlerts = $PositionAlertsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4249,6 +5175,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     quotaUsages,
     syncRuns,
     settingsEntries,
+    portfolioTransactions,
+    positionAlerts,
   ];
 }
 
@@ -4354,6 +5282,52 @@ final class $$InstrumentsTableReferences
     ).filter((f) => f.instrumentId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_alertEventsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $PortfolioTransactionsTable,
+    List<PortfolioTransactionRow>
+  >
+  _portfolioTransactionsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.portfolioTransactions,
+        aliasName: 'instruments__id__portfolio_transactions__instrument_id',
+      );
+
+  $$PortfolioTransactionsTableProcessedTableManager
+  get portfolioTransactionsRefs {
+    final manager = $$PortfolioTransactionsTableTableManager(
+      $_db,
+      $_db.portfolioTransactions,
+    ).filter((f) => f.instrumentId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _portfolioTransactionsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $PositionAlertsTable,
+    List<PositionAlertSettingsRow>
+  >
+  _positionAlertsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.positionAlerts,
+    aliasName: 'instruments__id__position_alerts__instrument_id',
+  );
+
+  $$PositionAlertsTableProcessedTableManager get positionAlertsRefs {
+    final manager = $$PositionAlertsTableTableManager(
+      $_db,
+      $_db.positionAlerts,
+    ).filter((f) => f.instrumentId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_positionAlertsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -4510,6 +5484,57 @@ class $$InstrumentsTableFilterComposer
           }) => $$AlertEventsTableFilterComposer(
             $db: $db,
             $table: $db.alertEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> portfolioTransactionsRefs(
+    Expression<bool> Function($$PortfolioTransactionsTableFilterComposer f) f,
+  ) {
+    final $$PortfolioTransactionsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.portfolioTransactions,
+          getReferencedColumn: (t) => t.instrumentId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PortfolioTransactionsTableFilterComposer(
+                $db: $db,
+                $table: $db.portfolioTransactions,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> positionAlertsRefs(
+    Expression<bool> Function($$PositionAlertsTableFilterComposer f) f,
+  ) {
+    final $$PositionAlertsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.positionAlerts,
+      getReferencedColumn: (t) => t.instrumentId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PositionAlertsTableFilterComposer(
+            $db: $db,
+            $table: $db.positionAlerts,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -4722,6 +5747,57 @@ class $$InstrumentsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> portfolioTransactionsRefs<T extends Object>(
+    Expression<T> Function($$PortfolioTransactionsTableAnnotationComposer a) f,
+  ) {
+    final $$PortfolioTransactionsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.portfolioTransactions,
+          getReferencedColumn: (t) => t.instrumentId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PortfolioTransactionsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.portfolioTransactions,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> positionAlertsRefs<T extends Object>(
+    Expression<T> Function($$PositionAlertsTableAnnotationComposer a) f,
+  ) {
+    final $$PositionAlertsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.positionAlerts,
+      getReferencedColumn: (t) => t.instrumentId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PositionAlertsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.positionAlerts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$InstrumentsTableTableManager
@@ -4742,6 +5818,8 @@ class $$InstrumentsTableTableManager
             bool marketQuotesRefs,
             bool strategyResultsRefs,
             bool alertEventsRefs,
+            bool portfolioTransactionsRefs,
+            bool positionAlertsRefs,
           })
         > {
   $$InstrumentsTableTableManager(_$AppDatabase db, $InstrumentsTable table)
@@ -4821,6 +5899,8 @@ class $$InstrumentsTableTableManager
                 marketQuotesRefs = false,
                 strategyResultsRefs = false,
                 alertEventsRefs = false,
+                portfolioTransactionsRefs = false,
+                positionAlertsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -4829,6 +5909,8 @@ class $$InstrumentsTableTableManager
                     if (marketQuotesRefs) db.marketQuotes,
                     if (strategyResultsRefs) db.strategyResults,
                     if (alertEventsRefs) db.alertEvents,
+                    if (portfolioTransactionsRefs) db.portfolioTransactions,
+                    if (positionAlertsRefs) db.positionAlerts,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -4917,6 +5999,48 @@ class $$InstrumentsTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (portfolioTransactionsRefs)
+                        await $_getPrefetchedData<
+                          InstrumentRow,
+                          $InstrumentsTable,
+                          PortfolioTransactionRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$InstrumentsTableReferences
+                              ._portfolioTransactionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$InstrumentsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).portfolioTransactionsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.instrumentId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (positionAlertsRefs)
+                        await $_getPrefetchedData<
+                          InstrumentRow,
+                          $InstrumentsTable,
+                          PositionAlertSettingsRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$InstrumentsTableReferences
+                              ._positionAlertsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$InstrumentsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).positionAlertsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.instrumentId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -4942,6 +6066,8 @@ typedef $$InstrumentsTableProcessedTableManager =
         bool marketQuotesRefs,
         bool strategyResultsRefs,
         bool alertEventsRefs,
+        bool portfolioTransactionsRefs,
+        bool positionAlertsRefs,
       })
     >;
 typedef $$DailyBarsTableCreateCompanionBuilder =
@@ -7478,6 +8604,741 @@ typedef $$SettingsEntriesTableProcessedTableManager =
       SettingsEntry,
       PrefetchHooks Function()
     >;
+typedef $$PortfolioTransactionsTableCreateCompanionBuilder =
+    PortfolioTransactionsCompanion Function({
+      required String id,
+      required String instrumentId,
+      required String type,
+      required DateTime executedAt,
+      required double quantity,
+      required double unitPrice,
+      required String currency,
+      Value<double> commission,
+      Value<String?> note,
+      Value<int> rowid,
+    });
+typedef $$PortfolioTransactionsTableUpdateCompanionBuilder =
+    PortfolioTransactionsCompanion Function({
+      Value<String> id,
+      Value<String> instrumentId,
+      Value<String> type,
+      Value<DateTime> executedAt,
+      Value<double> quantity,
+      Value<double> unitPrice,
+      Value<String> currency,
+      Value<double> commission,
+      Value<String?> note,
+      Value<int> rowid,
+    });
+
+final class $$PortfolioTransactionsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $PortfolioTransactionsTable,
+          PortfolioTransactionRow
+        > {
+  $$PortfolioTransactionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $InstrumentsTable _instrumentIdTable(_$AppDatabase db) => db
+      .instruments
+      .createAlias('portfolio_transactions__instrument_id__instruments__id');
+
+  $$InstrumentsTableProcessedTableManager get instrumentId {
+    final $_column = $_itemColumn<String>('instrument_id')!;
+
+    final manager = $$InstrumentsTableTableManager(
+      $_db,
+      $_db.instruments,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_instrumentIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PortfolioTransactionsTableFilterComposer
+    extends Composer<_$AppDatabase, $PortfolioTransactionsTable> {
+  $$PortfolioTransactionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get executedAt => $composableBuilder(
+    column: $table.executedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get unitPrice => $composableBuilder(
+    column: $table.unitPrice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get commission => $composableBuilder(
+    column: $table.commission,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$InstrumentsTableFilterComposer get instrumentId {
+    final $$InstrumentsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.instrumentId,
+      referencedTable: $db.instruments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InstrumentsTableFilterComposer(
+            $db: $db,
+            $table: $db.instruments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PortfolioTransactionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PortfolioTransactionsTable> {
+  $$PortfolioTransactionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get executedAt => $composableBuilder(
+    column: $table.executedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get unitPrice => $composableBuilder(
+    column: $table.unitPrice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get commission => $composableBuilder(
+    column: $table.commission,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$InstrumentsTableOrderingComposer get instrumentId {
+    final $$InstrumentsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.instrumentId,
+      referencedTable: $db.instruments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InstrumentsTableOrderingComposer(
+            $db: $db,
+            $table: $db.instruments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PortfolioTransactionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PortfolioTransactionsTable> {
+  $$PortfolioTransactionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get executedAt => $composableBuilder(
+    column: $table.executedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<double> get unitPrice =>
+      $composableBuilder(column: $table.unitPrice, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<double> get commission => $composableBuilder(
+    column: $table.commission,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  $$InstrumentsTableAnnotationComposer get instrumentId {
+    final $$InstrumentsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.instrumentId,
+      referencedTable: $db.instruments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InstrumentsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.instruments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PortfolioTransactionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PortfolioTransactionsTable,
+          PortfolioTransactionRow,
+          $$PortfolioTransactionsTableFilterComposer,
+          $$PortfolioTransactionsTableOrderingComposer,
+          $$PortfolioTransactionsTableAnnotationComposer,
+          $$PortfolioTransactionsTableCreateCompanionBuilder,
+          $$PortfolioTransactionsTableUpdateCompanionBuilder,
+          (PortfolioTransactionRow, $$PortfolioTransactionsTableReferences),
+          PortfolioTransactionRow,
+          PrefetchHooks Function({bool instrumentId})
+        > {
+  $$PortfolioTransactionsTableTableManager(
+    _$AppDatabase db,
+    $PortfolioTransactionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PortfolioTransactionsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$PortfolioTransactionsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$PortfolioTransactionsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> instrumentId = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<DateTime> executedAt = const Value.absent(),
+                Value<double> quantity = const Value.absent(),
+                Value<double> unitPrice = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<double> commission = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PortfolioTransactionsCompanion(
+                id: id,
+                instrumentId: instrumentId,
+                type: type,
+                executedAt: executedAt,
+                quantity: quantity,
+                unitPrice: unitPrice,
+                currency: currency,
+                commission: commission,
+                note: note,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String instrumentId,
+                required String type,
+                required DateTime executedAt,
+                required double quantity,
+                required double unitPrice,
+                required String currency,
+                Value<double> commission = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PortfolioTransactionsCompanion.insert(
+                id: id,
+                instrumentId: instrumentId,
+                type: type,
+                executedAt: executedAt,
+                quantity: quantity,
+                unitPrice: unitPrice,
+                currency: currency,
+                commission: commission,
+                note: note,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$PortfolioTransactionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({instrumentId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (instrumentId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.instrumentId,
+                                referencedTable:
+                                    $$PortfolioTransactionsTableReferences
+                                        ._instrumentIdTable(db),
+                                referencedColumn:
+                                    $$PortfolioTransactionsTableReferences
+                                        ._instrumentIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PortfolioTransactionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PortfolioTransactionsTable,
+      PortfolioTransactionRow,
+      $$PortfolioTransactionsTableFilterComposer,
+      $$PortfolioTransactionsTableOrderingComposer,
+      $$PortfolioTransactionsTableAnnotationComposer,
+      $$PortfolioTransactionsTableCreateCompanionBuilder,
+      $$PortfolioTransactionsTableUpdateCompanionBuilder,
+      (PortfolioTransactionRow, $$PortfolioTransactionsTableReferences),
+      PortfolioTransactionRow,
+      PrefetchHooks Function({bool instrumentId})
+    >;
+typedef $$PositionAlertsTableCreateCompanionBuilder =
+    PositionAlertsCompanion Function({
+      required String instrumentId,
+      Value<double?> targetPrice,
+      Value<double?> invalidationPrice,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$PositionAlertsTableUpdateCompanionBuilder =
+    PositionAlertsCompanion Function({
+      Value<String> instrumentId,
+      Value<double?> targetPrice,
+      Value<double?> invalidationPrice,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$PositionAlertsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $PositionAlertsTable,
+          PositionAlertSettingsRow
+        > {
+  $$PositionAlertsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $InstrumentsTable _instrumentIdTable(_$AppDatabase db) => db
+      .instruments
+      .createAlias('position_alerts__instrument_id__instruments__id');
+
+  $$InstrumentsTableProcessedTableManager get instrumentId {
+    final $_column = $_itemColumn<String>('instrument_id')!;
+
+    final manager = $$InstrumentsTableTableManager(
+      $_db,
+      $_db.instruments,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_instrumentIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PositionAlertsTableFilterComposer
+    extends Composer<_$AppDatabase, $PositionAlertsTable> {
+  $$PositionAlertsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<double> get targetPrice => $composableBuilder(
+    column: $table.targetPrice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get invalidationPrice => $composableBuilder(
+    column: $table.invalidationPrice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$InstrumentsTableFilterComposer get instrumentId {
+    final $$InstrumentsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.instrumentId,
+      referencedTable: $db.instruments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InstrumentsTableFilterComposer(
+            $db: $db,
+            $table: $db.instruments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PositionAlertsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PositionAlertsTable> {
+  $$PositionAlertsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<double> get targetPrice => $composableBuilder(
+    column: $table.targetPrice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get invalidationPrice => $composableBuilder(
+    column: $table.invalidationPrice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$InstrumentsTableOrderingComposer get instrumentId {
+    final $$InstrumentsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.instrumentId,
+      referencedTable: $db.instruments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InstrumentsTableOrderingComposer(
+            $db: $db,
+            $table: $db.instruments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PositionAlertsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PositionAlertsTable> {
+  $$PositionAlertsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<double> get targetPrice => $composableBuilder(
+    column: $table.targetPrice,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get invalidationPrice => $composableBuilder(
+    column: $table.invalidationPrice,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$InstrumentsTableAnnotationComposer get instrumentId {
+    final $$InstrumentsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.instrumentId,
+      referencedTable: $db.instruments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InstrumentsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.instruments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PositionAlertsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PositionAlertsTable,
+          PositionAlertSettingsRow,
+          $$PositionAlertsTableFilterComposer,
+          $$PositionAlertsTableOrderingComposer,
+          $$PositionAlertsTableAnnotationComposer,
+          $$PositionAlertsTableCreateCompanionBuilder,
+          $$PositionAlertsTableUpdateCompanionBuilder,
+          (PositionAlertSettingsRow, $$PositionAlertsTableReferences),
+          PositionAlertSettingsRow,
+          PrefetchHooks Function({bool instrumentId})
+        > {
+  $$PositionAlertsTableTableManager(
+    _$AppDatabase db,
+    $PositionAlertsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PositionAlertsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PositionAlertsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PositionAlertsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> instrumentId = const Value.absent(),
+                Value<double?> targetPrice = const Value.absent(),
+                Value<double?> invalidationPrice = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PositionAlertsCompanion(
+                instrumentId: instrumentId,
+                targetPrice: targetPrice,
+                invalidationPrice: invalidationPrice,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String instrumentId,
+                Value<double?> targetPrice = const Value.absent(),
+                Value<double?> invalidationPrice = const Value.absent(),
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PositionAlertsCompanion.insert(
+                instrumentId: instrumentId,
+                targetPrice: targetPrice,
+                invalidationPrice: invalidationPrice,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$PositionAlertsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({instrumentId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (instrumentId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.instrumentId,
+                                referencedTable: $$PositionAlertsTableReferences
+                                    ._instrumentIdTable(db),
+                                referencedColumn:
+                                    $$PositionAlertsTableReferences
+                                        ._instrumentIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PositionAlertsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PositionAlertsTable,
+      PositionAlertSettingsRow,
+      $$PositionAlertsTableFilterComposer,
+      $$PositionAlertsTableOrderingComposer,
+      $$PositionAlertsTableAnnotationComposer,
+      $$PositionAlertsTableCreateCompanionBuilder,
+      $$PositionAlertsTableUpdateCompanionBuilder,
+      (PositionAlertSettingsRow, $$PositionAlertsTableReferences),
+      PositionAlertSettingsRow,
+      PrefetchHooks Function({bool instrumentId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7500,4 +9361,8 @@ class $AppDatabaseManager {
       $$SyncRunsTableTableManager(_db, _db.syncRuns);
   $$SettingsEntriesTableTableManager get settingsEntries =>
       $$SettingsEntriesTableTableManager(_db, _db.settingsEntries);
+  $$PortfolioTransactionsTableTableManager get portfolioTransactions =>
+      $$PortfolioTransactionsTableTableManager(_db, _db.portfolioTransactions);
+  $$PositionAlertsTableTableManager get positionAlerts =>
+      $$PositionAlertsTableTableManager(_db, _db.positionAlerts);
 }

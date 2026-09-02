@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/database/app_database.dart';
 import '../data/market_repository.dart';
 import '../domain/models.dart';
+import '../domain/portfolio.dart';
 import '../domain/strategy_engine.dart';
 import '../infrastructure/notification_service.dart';
 import 'app_state.dart';
@@ -30,6 +31,9 @@ class AppController extends StateNotifier<AppState> {
   final StrategyMonitor _monitor;
   StreamSubscription<List<Instrument>>? _instrumentsSubscription;
   StreamSubscription<Map<String, Quote>>? _quotesSubscription;
+  StreamSubscription<List<PortfolioTransaction>>? _transactionsSubscription;
+  StreamSubscription<Map<String, PositionAlertSettings>>?
+  _positionAlertsSubscription;
 
   Future<void> initialize() async {
     try {
@@ -89,6 +93,16 @@ class AppController extends StateNotifier<AppState> {
         freshness: _freshnessFor(newest),
       );
     });
+    _transactionsSubscription = database.watchPortfolioTransactions().listen((
+      transactions,
+    ) {
+      state = state.copyWith(transactions: transactions);
+    });
+    _positionAlertsSubscription = database.watchPositionAlertSettings().listen((
+      alerts,
+    ) {
+      state = state.copyWith(positionAlerts: alerts);
+    });
     await _evaluate(notify: false);
     final quotas = await repository.quotas();
     state = state.copyWith(
@@ -124,13 +138,13 @@ class AppController extends StateNotifier<AppState> {
       await _evaluate(notify: true);
       await repository.refreshPriorityQuotes(
         candidateIds: state.candidates.map((item) => item.instrument.id),
+        positionIds: state.positions.map((item) => item.instrument.id),
       );
+      final portfolioAlerts = await _evaluatePortfolioAlerts(notify: true);
       state = state.copyWith(
         freshness: outcome.updated > 0 ? DataFreshness.fresh : state.freshness,
         lastUpdated: outcome.completedAt,
-        message: outcome.failures.isEmpty
-            ? 'Datos y estrategia actualizados.'
-            : '${outcome.updated} acciones actualizadas; ${outcome.failures.length} pendientes.',
+        message: _syncMessage(outcome, portfolioAlerts.messages),
         quotas: await repository.quotas(),
       );
     } on MarketDataException catch (error) {
@@ -149,13 +163,19 @@ class AppController extends StateNotifier<AppState> {
     try {
       final outcome = await repository.refreshPriorityQuotes(
         candidateIds: state.candidates.map((item) => item.instrument.id),
+        positionIds: state.positions.map((item) => item.instrument.id),
       );
+      final portfolioAlerts = await _evaluatePortfolioAlerts(notify: true);
       state = state.copyWith(
         freshness: outcome.updated > 0 ? DataFreshness.fresh : state.freshness,
         lastUpdated: outcome.completedAt,
         message: outcome.updated == 0
-            ? 'No hay acciones prioritarias por actualizar.'
-            : '${outcome.updated} cotizaciones actualizadas.',
+            ? (portfolioAlerts.messages.isEmpty
+                  ? 'No hay acciones prioritarias por actualizar.'
+                  : portfolioAlerts.messages.join(' '))
+            : (portfolioAlerts.messages.isEmpty
+                  ? '${outcome.updated} cotizaciones actualizadas.'
+                  : '${outcome.updated} cotizaciones actualizadas. ${portfolioAlerts.messages.join(' ')}'),
         quotas: await repository.quotas(),
       );
     } on MarketDataException catch (error) {
@@ -191,7 +211,7 @@ class AppController extends StateNotifier<AppState> {
   Future<void> removePersonal(Instrument instrument) async {
     await repository.removePersonal(instrument);
     state = state.copyWith(
-      message: '${instrument.symbol} se quito de Mi lista.',
+      message: '${instrument.symbol} se quito de Mis acciones.',
     );
   }
 
@@ -211,11 +231,56 @@ class AppController extends StateNotifier<AppState> {
   Future<void> addPersonalInstrument(SymbolMatch match) async {
     try {
       await repository.addPersonalInstrument(match);
-      state = state.copyWith(message: '${match.symbol} se agrego a Mi lista.');
+      state = state.copyWith(
+        message: '${match.symbol} se agrego a Mis acciones.',
+      );
     } on MarketDataException catch (error) {
       state = state.copyWith(message: error.message);
       rethrow;
     }
+  }
+
+  Future<void> savePortfolioTransaction(
+    PortfolioTransaction transaction,
+  ) async {
+    try {
+      await repository.savePortfolioTransaction(transaction);
+      state = state.copyWith(
+        message: transaction.isBuy
+            ? 'Compra guardada en tu portafolio.'
+            : 'Venta guardada en tu portafolio.',
+      );
+    } on MarketDataException catch (error) {
+      state = state.copyWith(message: error.message);
+      rethrow;
+    }
+  }
+
+  Future<void> deletePortfolioTransaction(String id) async {
+    try {
+      await repository.deletePortfolioTransaction(id);
+      state = state.copyWith(message: 'Movimiento eliminado.');
+    } on MarketDataException catch (error) {
+      state = state.copyWith(message: error.message);
+      rethrow;
+    }
+  }
+
+  Future<void> savePositionAlertSettings(PositionAlertSettings settings) async {
+    try {
+      await repository.savePositionAlertSettings(settings);
+      state = state.copyWith(message: 'Alertas de posición guardadas.');
+    } on MarketDataException catch (error) {
+      state = state.copyWith(message: error.message);
+      rethrow;
+    }
+  }
+
+  Future<String> exportPersonalBackup() => repository.exportPersonalBackup();
+
+  Future<void> importPersonalBackup(String source) async {
+    await repository.importPersonalBackup(source);
+    state = state.copyWith(message: 'Respaldo restaurado correctamente.');
   }
 
   Future<void> saveCredential(MarketRegion region, String token) async {
@@ -260,6 +325,26 @@ class AppController extends StateNotifier<AppState> {
     );
   }
 
+  Future<PortfolioAlertOutcome> _evaluatePortfolioAlerts({
+    required bool notify,
+  }) async {
+    final result = await repository.evaluatePortfolioAlerts();
+    if (notify && state.notificationsEnabled && result.messages.isNotEmpty) {
+      await notifications.showPortfolioAlerts(result.messages);
+      await database.markAlertsNotified(result.keys);
+    }
+    return result;
+  }
+
+  String _syncMessage(SyncOutcome outcome, List<String> portfolioAlerts) {
+    final base = outcome.failures.isEmpty
+        ? 'Datos y estrategia actualizados.'
+        : '${outcome.updated} acciones actualizadas; ${outcome.failures.length} pendientes.';
+    return portfolioAlerts.isEmpty
+        ? base
+        : '$base ${portfolioAlerts.join(' ')}';
+  }
+
   DataFreshness _freshnessFor(DateTime? updated) {
     if (updated == null) return DataFreshness.stale;
     return DateTime.now().toUtc().difference(updated.toUtc()) >
@@ -279,6 +364,8 @@ class AppController extends StateNotifier<AppState> {
   void dispose() {
     _instrumentsSubscription?.cancel();
     _quotesSubscription?.cancel();
+    _transactionsSubscription?.cancel();
+    _positionAlertsSubscription?.cancel();
     super.dispose();
   }
 }

@@ -7,6 +7,7 @@ import 'package:monitoreoacciones/data/providers/twelve_data_provider.dart';
 import 'package:monitoreoacciones/data/secure_credentials.dart';
 import 'package:monitoreoacciones/domain/market_data_provider.dart';
 import 'package:monitoreoacciones/domain/models.dart';
+import 'package:monitoreoacciones/domain/portfolio.dart';
 
 void main() {
   late AppDatabase database;
@@ -60,5 +61,77 @@ void main() {
       ),
       throwsA(isA<MarketDataException>()),
     );
+  });
+
+  test('exporta, importa y reemplaza el respaldo personal', () async {
+    await repository.initialize();
+    await repository.savePortfolioTransaction(
+      PortfolioTransaction(
+        id: 'backup-movement',
+        instrumentId: 'US:AAPL',
+        type: PortfolioTransactionType.buy,
+        executedAt: DateTime.utc(2026, 8, 1),
+        quantity: 2.5,
+        unitPrice: 200,
+        currency: 'USD',
+      ),
+    );
+    await repository.savePositionAlertSettings(
+      PositionAlertSettings(
+        instrumentId: 'US:AAPL',
+        targetPrice: 250,
+        invalidationPrice: 170,
+        updatedAt: DateTime.utc(2026, 8, 2),
+      ),
+    );
+
+    final backup = await repository.exportPersonalBackup();
+    await repository.deletePortfolioTransaction('backup-movement');
+    await repository.importPersonalBackup(backup);
+
+    expect((await database.getPortfolioTransactions()).single.quantity, 2.5);
+    expect(
+      (await database.watchPositionAlertSettings().first)['US:AAPL']
+          ?.invalidationPrice,
+      170,
+    );
+  });
+
+  test('genera una alerta de portafolio una sola vez por sesión', () async {
+    await repository.initialize();
+    await repository.savePortfolioTransaction(
+      PortfolioTransaction(
+        id: 'alert-movement',
+        instrumentId: 'US:AAPL',
+        type: PortfolioTransactionType.buy,
+        executedAt: DateTime.utc(2026, 8, 1),
+        quantity: 1,
+        unitPrice: 200,
+        currency: 'USD',
+      ),
+    );
+    await repository.savePositionAlertSettings(
+      PositionAlertSettings(
+        instrumentId: 'US:AAPL',
+        targetPrice: 250,
+        updatedAt: DateTime.utc(2026, 8, 2),
+      ),
+    );
+    await database.upsertQuotes([
+      Quote(
+        instrumentId: 'US:AAPL',
+        price: 255,
+        previousClose: 245,
+        changePercent: 4,
+        asOf: DateTime.utc(2026, 8, 15, 20),
+        source: 'test',
+      ),
+    ]);
+
+    final first = await repository.evaluatePortfolioAlerts();
+    final second = await repository.evaluatePortfolioAlerts();
+
+    expect(first.messages, hasLength(1));
+    expect(second.messages, isEmpty);
   });
 }

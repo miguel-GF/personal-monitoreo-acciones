@@ -5,6 +5,7 @@ import '../application/providers.dart';
 import 'app_theme.dart';
 import 'screens/candidates_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/portfolio_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/universe_screen.dart';
 
@@ -32,7 +33,13 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   var _index = 0;
 
-  static const _titles = ['Inicio', 'Universo', 'Candidatas', 'Configuración'];
+  static const _titles = [
+    'Inicio',
+    'Portafolio',
+    'Universo',
+    'Candidatas',
+    'Configuraci\u00f3n',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +56,8 @@ class _AppShellState extends ConsumerState<AppShell> {
       appControllerProvider.select((state) => state.isSyncing),
     );
     final pages = <Widget>[
-      HomeScreen(onOpenSettings: () => setState(() => _index = 3)),
+      HomeScreen(onOpenSettings: () => setState(() => _index = 4)),
+      const PortfolioScreen(),
       const UniverseScreen(),
       const CandidatesScreen(),
       const SettingsScreen(),
@@ -85,6 +93,11 @@ class _AppShellState extends ConsumerState<AppShell> {
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home),
             label: 'Inicio',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.account_balance_wallet_outlined),
+            selectedIcon: Icon(Icons.account_balance_wallet),
+            label: 'Portafolio',
           ),
           NavigationDestination(
             icon: Icon(Icons.view_list_outlined),

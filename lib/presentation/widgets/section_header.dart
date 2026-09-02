@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../text_utils.dart';
+
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {this.description, this.action, super.key});
 
@@ -18,7 +20,7 @@ class SectionHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                title,
+                repairMojibake(title),
                 style: Theme.of(
                   context,
                 ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
@@ -26,7 +28,7 @@ class SectionHeader extends StatelessWidget {
               if (description != null) ...[
                 const SizedBox(height: 3),
                 Text(
-                  description!,
+                  repairMojibake(description!),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
