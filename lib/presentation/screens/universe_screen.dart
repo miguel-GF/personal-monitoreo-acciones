@@ -94,7 +94,7 @@ class _UniverseScreenState extends ConsumerState<UniverseScreen> {
             labelText: 'Buscar símbolo o empresa',
             helperText: _region == MarketRegion.unitedStates
                 ? 'Ejemplos: MU · Micron, AVGO · Broadcom'
-                : 'Ejemplos: NUN · Nu Holdings, WALMEX* · Walmart de México',
+                : 'Ejemplos: NU · Nu Holdings, WALMEX* · Walmart de México',
             prefixIcon: const Icon(Icons.search),
             suffixIcon: IconButton(
               tooltip: 'Buscar con el proveedor',

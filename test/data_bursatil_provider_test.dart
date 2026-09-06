@@ -50,7 +50,9 @@ void main() {
               requestOptions: options,
               statusCode: 200,
               data: {
-                'NUN': {'razon_social': 'Nu Holdings Ltd.', 'bolsa': 'BMV'},
+                'NU': {
+                  'N': {'razon_social': 'Nu Holdings Ltd.', 'bolsa': 'BMV'},
+                },
               },
             ),
           );
@@ -62,9 +64,39 @@ void main() {
       dio: dio,
     ).searchSymbols('NU', 'token');
 
-    expect(query?['letra'], 'NUN');
+    expect(query?['letra'], 'NU');
     expect(results.single.symbol, 'NUN');
     expect(results.single.exchange, 'BMV');
+  });
+
+  test('acepta el simbolo combinado NUN sin enviarlo como emisora', () async {
+    final dio = Dio();
+    Map<String, dynamic>? query;
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          query = options.queryParameters;
+          handler.resolve(
+            Response<Object?>(
+              requestOptions: options,
+              statusCode: 200,
+              data: {
+                'NU': {
+                  'N': {'razon_social': 'Nu Holdings Ltd.', 'bolsa': 'BMV'},
+                },
+              },
+            ),
+          );
+        },
+      ),
+    );
+
+    final results = await DataBursatilProvider(
+      dio: dio,
+    ).searchSymbols('NUN', 'token');
+
+    expect(query?['letra'], 'NU');
+    expect(results.single.symbol, 'NUN');
   });
 
   test('expone el error de token que DataBursatil devuelve anidado', () async {

@@ -12,11 +12,10 @@ class DataBursatilProvider implements MarketDataProvider {
   final Dio _dio;
   final DateFormat _dateFormat = DateFormat('yyyy-MM-dd');
 
-  // Some companies use a different ticker when they are listed in Mexico.
-  // Nu Holdings is NU in the US and NUN on the BMV. DataBursatil's `letra`
-  // search is strict enough that searching for NU may otherwise return no
-  // Mexican result.
-  static const _mexicoTickerAliases = <String, String>{'NU': 'NUN'};
+  // DataBursatil filters `letra` by issuer. Nu Holdings is issuer NU with
+  // series N; the combined provider symbol is NUN and is built from the
+  // response after the search.
+  static const _mexicoSearchAliases = <String, String>{'NUN': 'NU'};
 
   @override
   String get id => 'data_bursatil';
@@ -29,9 +28,8 @@ class DataBursatilProvider implements MarketDataProvider {
   @override
   Future<List<SymbolMatch>> searchSymbols(String query, String token) async {
     if (query.trim().isEmpty) return const [];
-    final searchTerm =
-        _mexicoTickerAliases[query.trim().toUpperCase()] ??
-        query.trim().toUpperCase();
+    final normalizedQuery = query.trim().toUpperCase();
+    final searchTerm = _mexicoSearchAliases[normalizedQuery] ?? normalizedQuery;
     final raw = await _request('/v2/emisoras', {
       'token': token,
       'letra': searchTerm,
