@@ -125,23 +125,38 @@ class _UniverseScreenState extends ConsumerState<UniverseScreen> {
           const SizedBox(height: 8),
           for (final match in _remoteResults.take(8))
             Card(
-              child: ListTile(
-                title: Text(match.symbol),
-                subtitle: Text(
-                  '${match.name}\n${match.exchange} · ${match.currency}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: Column(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    OutlinedButton(
-                      onPressed: () => _addToUniverse(match),
-                      child: const Text('Analizar'),
+                    Text(
+                      match.symbol,
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    FilledButton.tonal(
-                      onPressed: () => _addToPersonal(match),
-                      child: const Text('Mis acciones'),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${match.name}\n${match.exchange} · ${match.currency}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 10),
+                    OverflowBar(
+                      alignment: MainAxisAlignment.end,
+                      spacing: 8,
+                      overflowSpacing: 4,
+                      overflowAlignment: OverflowBarAlignment.end,
+                      children: [
+                        OutlinedButton(
+                          onPressed: () => _addToUniverse(match),
+                          child: const Text('Analizar'),
+                        ),
+                        FilledButton.tonal(
+                          onPressed: () => _addToPersonal(match),
+                          child: const Text('Mis acciones'),
+                        ),
+                      ],
                     ),
                   ],
                 ),
