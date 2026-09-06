@@ -220,8 +220,11 @@ class AppController extends StateNotifier<AppState> {
 
   Future<void> addInstrument(SymbolMatch match) async {
     try {
-      await repository.addInstrument(match);
-      state = state.copyWith(message: '${match.symbol} se agrego al universo.');
+      final instrument = await repository.addInstrument(match);
+      await repository.refreshInstrumentHistory(instrument);
+      state = state.copyWith(
+        message: '${match.symbol} se agrego al universo con historial cargado.',
+      );
     } on MarketDataException catch (error) {
       state = state.copyWith(message: error.message);
       rethrow;
@@ -230,13 +233,34 @@ class AppController extends StateNotifier<AppState> {
 
   Future<void> addPersonalInstrument(SymbolMatch match) async {
     try {
-      await repository.addPersonalInstrument(match);
+      final instrument = await repository.addPersonalInstrument(match);
+      await repository.refreshInstrumentHistory(instrument);
       state = state.copyWith(
-        message: '${match.symbol} se agrego a Mis acciones.',
+        message:
+            '${match.symbol} se agrego a Mis acciones con historial cargado.',
       );
     } on MarketDataException catch (error) {
       state = state.copyWith(message: error.message);
       rethrow;
+    }
+  }
+
+  Future<void> refreshInstrumentHistory(Instrument instrument) async {
+    if (state.isSyncing) return;
+    state = state.copyWith(isSyncing: true, clearMessage: true);
+    try {
+      await repository.refreshInstrumentHistory(instrument);
+      state = state.copyWith(
+        isSyncing: false,
+        message: 'Historial de ${instrument.symbol} actualizado.',
+        quotas: await repository.quotas(),
+      );
+    } on MarketDataException catch (error) {
+      state = state.copyWith(
+        isSyncing: false,
+        freshness: _freshnessForError(error),
+        message: error.message,
+      );
     }
   }
 

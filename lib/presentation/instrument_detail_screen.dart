@@ -19,9 +19,27 @@ class InstrumentDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final quote = ref.watch(appControllerProvider).quotes[instrument.id];
+    final state = ref.watch(appControllerProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(instrument.symbol)),
+      appBar: AppBar(
+        title: Text(instrument.symbol),
+        actions: [
+          IconButton(
+            tooltip: 'Actualizar historial',
+            onPressed: state.isSyncing
+                ? null
+                : () => ref
+                      .read(appControllerProvider.notifier)
+                      .refreshInstrumentHistory(instrument),
+            icon: state.isSyncing
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.sync),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
@@ -29,7 +47,7 @@ class InstrumentDetailScreen extends ConsumerWidget {
           const SizedBox(height: 4),
           Text('${instrument.exchange} · ${instrument.currency}'),
           const SizedBox(height: 20),
-          if (quote != null)
+          if (state.quotes[instrument.id] case final quote?)
             _QuoteSummary(instrument: instrument, quote: quote),
           const SizedBox(height: 20),
           Text(
@@ -285,6 +303,11 @@ class _PriceHistoryChart extends StatelessWidget {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Último cierre: ${tooltipDate.format(bars.last.date.toLocal())}',
+          style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 4),
         Row(

@@ -115,11 +115,11 @@ class MarketRepository {
     return providers.providerFor(region).searchSymbols(query, token);
   }
 
-  Future<void> addInstrument(SymbolMatch match) async {
+  Future<Instrument> addInstrument(SymbolMatch match) async {
     final active = await database.getActiveInstruments();
     final id = _instrumentId(match);
     final existing = await database.getInstrument(id);
-    if (existing?.isActive == true) return;
+    if (existing?.isActive == true) return existing!;
     if (active.length >= 50) {
       throw const MarketDataException(
         ProviderErrorKind.unavailable,
@@ -128,17 +128,17 @@ class MarketRepository {
     }
     if (existing != null) {
       await database.setActive(existing.id, true);
-      return;
+      return existing.copyWith(isActive: true);
     }
-    await database.upsertInstrument(
-      _instrumentFromMatch(match, isActive: true),
-    );
+    final instrument = _instrumentFromMatch(match, isActive: true);
+    await database.upsertInstrument(instrument);
+    return instrument;
   }
 
-  Future<void> addPersonalInstrument(SymbolMatch match) async {
+  Future<Instrument> addPersonalInstrument(SymbolMatch match) async {
     final id = _instrumentId(match);
     final existing = await database.getInstrument(id);
-    if (existing?.isPersonal == true) return;
+    if (existing?.isPersonal == true) return existing!;
     final personal = await database.getPersonalInstruments();
     if (personal.length >= 5) {
       throw const MarketDataException(
@@ -148,12 +148,30 @@ class MarketRepository {
     }
     if (existing != null) {
       await database.setPersonal(existing.id, true);
-      return;
+      return existing.copyWith(isPersonal: true);
     }
     final tracked = await database.getTrackedInstruments();
-    await database.upsertInstrument(
-      _instrumentFromMatch(match, isActive: false, sortOrder: tracked.length),
+    final instrument = _instrumentFromMatch(
+      match,
+      isActive: false,
+      sortOrder: tracked.length,
     );
+    await database.upsertInstrument(instrument);
+    return instrument;
+  }
+
+  Future<void> refreshInstrumentHistory(Instrument instrument) async {
+    await _ensureConnected();
+    final token = await _tokenFor(instrument.region);
+    if (token == null) {
+      throw MarketDataException(
+        ProviderErrorKind.invalidCredentials,
+        instrument.region == MarketRegion.unitedStates
+            ? 'Configura primero el token de Twelve Data.'
+            : 'Configura primero el token de DataBursatil.',
+      );
+    }
+    await _refreshDailyForInstrument(instrument, token);
   }
 
   Future<void> savePortfolioTransaction(
@@ -688,31 +706,7 @@ class MarketRepository {
           failures.add('${instrument.symbol}: falta configurar su proveedor');
           continue;
         }
-        final existing = await database.getBars(instrument.id);
-        final end = _clock.now().toUtc();
-        final start = existing.isEmpty
-            ? DateTime.utc(end.year - 2, end.month, end.day)
-            : existing.last.date.subtract(const Duration(days: 7));
-        if (instrument.region == MarketRegion.unitedStates) {
-          await _consumeTwelveData(1);
-        } else {
-          final calendarDays = math.max(1, end.difference(start).inDays);
-          final estimatedSessions = (calendarDays * 5 / 7).ceil();
-          final estimatedCredits = math.max(
-            1,
-            (estimatedSessions * 96 / 1024).ceil(),
-          );
-          await _consumeDataBursatil(estimatedCredits);
-        }
-        final bars = await providers
-            .providerFor(instrument.region)
-            .fetchDailyBars(
-              instrument: instrument,
-              start: start,
-              end: end,
-              token: token,
-            );
-        await database.upsertBars(bars);
+        await _refreshDailyForInstrument(instrument, token);
         updated++;
       } on MarketDataException catch (error) {
         failures.add('${instrument.symbol}: ${error.message}');
@@ -732,6 +726,37 @@ class MarketRepository {
       failures: failures,
       completedAt: completedAt,
     );
+  }
+
+  Future<void> _refreshDailyForInstrument(
+    Instrument instrument,
+    String token,
+  ) async {
+    final existing = await database.getBars(instrument.id);
+    final end = _clock.now().toUtc();
+    final start = existing.isEmpty
+        ? DateTime.utc(end.year - 2, end.month, end.day)
+        : existing.last.date.subtract(const Duration(days: 7));
+    if (instrument.region == MarketRegion.unitedStates) {
+      await _consumeTwelveData(1);
+    } else {
+      final calendarDays = math.max(1, end.difference(start).inDays);
+      final estimatedSessions = (calendarDays * 5 / 7).ceil();
+      final estimatedCredits = math.max(
+        1,
+        (estimatedSessions * 96 / 1024).ceil(),
+      );
+      await _consumeDataBursatil(estimatedCredits);
+    }
+    final bars = await providers
+        .providerFor(instrument.region)
+        .fetchDailyBars(
+          instrument: instrument,
+          start: start,
+          end: end,
+          token: token,
+        );
+    await database.upsertBars(bars);
   }
 
   Future<bool> isDailyRefreshDue() async {
