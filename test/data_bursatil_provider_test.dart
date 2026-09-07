@@ -99,6 +99,51 @@ void main() {
     expect(results.single.symbol, 'NUN');
   });
 
+  test(
+    'reintenta emisoras sin filtro de mercado si DataBursatil lo rechaza',
+    () async {
+      final dio = Dio();
+      final queries = <Map<String, dynamic>>[];
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            queries.add(options.queryParameters);
+            if (queries.length == 1) {
+              handler.resolve(
+                Response<Object?>(
+                  requestOptions: options,
+                  statusCode: 400,
+                  data: {'Error': 'Error al momento de procesar las emisoras'},
+                ),
+              );
+              return;
+            }
+            handler.resolve(
+              Response<Object?>(
+                requestOptions: options,
+                statusCode: 200,
+                data: {
+                  'NU': {
+                    'N': {'razon_social': 'Nu Holdings Ltd.', 'bolsa': 'BMV'},
+                  },
+                },
+              ),
+            );
+          },
+        ),
+      );
+
+      final results = await DataBursatilProvider(
+        dio: dio,
+      ).searchSymbols('NU', 'token');
+
+      expect(results.single.symbol, 'NUN');
+      expect(queries, hasLength(2));
+      expect(queries.first['mercado'], 'local,global');
+      expect(queries.last.containsKey('mercado'), isFalse);
+    },
+  );
+
   test('expone el error de token que DataBursatil devuelve anidado', () async {
     final dio = Dio();
     dio.interceptors.add(

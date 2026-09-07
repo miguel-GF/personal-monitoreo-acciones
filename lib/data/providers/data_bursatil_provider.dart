@@ -30,11 +30,20 @@ class DataBursatilProvider implements MarketDataProvider {
     if (query.trim().isEmpty) return const [];
     final normalizedQuery = query.trim().toUpperCase();
     final searchTerm = _mexicoSearchAliases[normalizedQuery] ?? normalizedQuery;
-    final raw = await _request('/v2/emisoras', {
-      'token': token,
-      'letra': searchTerm,
-      'mercado': 'local,global',
-    });
+    Object? raw;
+    try {
+      raw = await _request('/v2/emisoras', {
+        'token': token,
+        'letra': searchTerm,
+        'mercado': 'local,global',
+      });
+    } on MarketDataException catch (error) {
+      if (!_isIssuerProcessingError(error)) rethrow;
+      raw = await _request('/v2/emisoras', {
+        'token': token,
+        'letra': searchTerm,
+      });
+    }
     var root = mapValue(payloadFrom(raw).data);
     for (final key in const ['cotizaciones', 'resultado', 'results']) {
       final nested = mapValue(root[key]);
@@ -279,6 +288,10 @@ class DataBursatilProvider implements MarketDataProvider {
 
   bool _hasError(Map<String, dynamic> body) =>
       body.keys.any((key) => key.toLowerCase() == 'error');
+
+  bool _isIssuerProcessingError(MarketDataException error) =>
+      error.kind == ProviderErrorKind.unavailable &&
+      error.message.toLowerCase().contains('procesar las emisoras');
 
   String _errorMessage(Map<String, dynamic> body) {
     for (final entry in body.entries) {
